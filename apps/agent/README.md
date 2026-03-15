@@ -119,7 +119,7 @@ uv run pytest evals/test_trajectory.py -v
 *Tier 2 — Accuracy evals* (`evals/test_accuracy.py`): Real Claude API calls against a 20-case golden dataset (`evals/fixtures/golden.json`). DB functions are mocked to return controlled history. Target ≥ 85% accuracy. Run manually or in a separate slow CI job.
 
 ```bash
-ANTHROPIC_API_KEY=... uv run pytest -m eval evals/test_accuracy.py -v
+uv run pytest -m eval evals/test_accuracy.py -v   # uses ANTHROPIC_API_KEY from .env
 ```
 
 **Run everything except accuracy evals (default CI):**

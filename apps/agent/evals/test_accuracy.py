@@ -6,7 +6,9 @@ Real Claude API calls are made. DB functions are mocked to return controlled
 history where specified, or empty lists otherwise.
 
 Run with:
-    ANTHROPIC_API_KEY=... pytest -m eval apps/agent/evals/test_accuracy.py -v
+    uv run pytest -m eval evals/test_accuracy.py -v
+
+ANTHROPIC_API_KEY is loaded automatically from the project .env file.
 
 These tests are excluded from the default CI run (no -m eval flag).
 Target accuracy: ≥ 85% of golden cases classified correctly.

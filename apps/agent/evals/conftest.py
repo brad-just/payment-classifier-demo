@@ -13,7 +13,12 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
-# Required env vars before any agent module is imported
+# Load .env first so real credentials (e.g. ANTHROPIC_API_KEY) take precedence
+# over the test-safe fallbacks below.
+from dotenv import load_dotenv
+load_dotenv()
+
+# Fallbacks for vars not present in .env — keep tests runnable without a full env
 os.environ.setdefault("ANTHROPIC_API_KEY", "sk-ant-test")
 os.environ.setdefault("DATABASE_URL", "postgresql://test:test@localhost:5432/test")
 os.environ.setdefault("CORS_ORIGINS", "http://localhost:5173")
