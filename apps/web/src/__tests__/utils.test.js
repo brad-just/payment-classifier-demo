@@ -17,14 +17,18 @@ import {
 // ---------------------------------------------------------------------------
 
 describe('isValidDate', () => {
-  it('accepts a valid ISO date string', () => expect(isValidDate('2024-01-15')).toBe(true))
-  it('accepts a US-format date string', () => expect(isValidDate('01/15/2024')).toBe(true))
-  it('accepts a Date object', () => expect(isValidDate(new Date('2024-01-15'))).toBe(true))
+  it('accepts a valid ISO date string', () =>
+    expect(isValidDate('2024-01-15')).toBe(true))
+  it('accepts a US-format date string', () =>
+    expect(isValidDate('01/15/2024')).toBe(true))
+  it('accepts a Date object', () =>
+    expect(isValidDate(new Date('2024-01-15'))).toBe(true))
   it('rejects an empty string', () => expect(isValidDate('')).toBe(false))
   it('rejects null', () => expect(isValidDate(null)).toBe(false))
   it('rejects undefined', () => expect(isValidDate(undefined)).toBe(false))
   it('rejects a non-date string', () => expect(isValidDate('not-a-date')).toBe(false))
-  it('rejects an invalid Date object', () => expect(isValidDate(new Date('invalid'))).toBe(false))
+  it('rejects an invalid Date object', () =>
+    expect(isValidDate(new Date('invalid'))).toBe(false))
 })
 
 // ---------------------------------------------------------------------------
@@ -48,11 +52,16 @@ describe('isValidAmount', () => {
 // ---------------------------------------------------------------------------
 
 describe('normalizeKey', () => {
-  it('replaces spaces with underscores', () => expect(normalizeKey('Card Member')).toBe('Card_Member'))
-  it('replaces forward slashes with underscores', () => expect(normalizeKey('City/State')).toBe('City_State'))
-  it('collapses multiple consecutive spaces into a single underscore', () => expect(normalizeKey('Zip  Code')).toBe('Zip_Code'))
-  it('leaves already-normalized keys unchanged', () => expect(normalizeKey('Card_Member')).toBe('Card_Member'))
-  it('handles mixed spaces and slashes', () => expect(normalizeKey('City / State')).toBe('City_State'))
+  it('replaces spaces with underscores', () =>
+    expect(normalizeKey('Card Member')).toBe('Card_Member'))
+  it('replaces forward slashes with underscores', () =>
+    expect(normalizeKey('City/State')).toBe('City_State'))
+  it('collapses multiple consecutive spaces into a single underscore', () =>
+    expect(normalizeKey('Zip  Code')).toBe('Zip_Code'))
+  it('leaves already-normalized keys unchanged', () =>
+    expect(normalizeKey('Card_Member')).toBe('Card_Member'))
+  it('handles mixed spaces and slashes', () =>
+    expect(normalizeKey('City / State')).toBe('City_State'))
 })
 
 // ---------------------------------------------------------------------------
@@ -61,7 +70,10 @@ describe('normalizeKey', () => {
 
 describe('normalizeData', () => {
   it('normalizes header keys', () => {
-    const { headers } = normalizeData({ headers: ['Card Member', 'City/State'], rows: [] })
+    const { headers } = normalizeData({
+      headers: ['Card Member', 'City/State'],
+      rows: [],
+    })
     expect(headers).toEqual(['Card_Member', 'City_State'])
   })
 
@@ -114,12 +126,18 @@ describe('validateData', () => {
   })
 
   it('reports invalid date', () => {
-    const errors = validateData({ headers: VALID_HEADERS, rows: [makeRow({ Date: 'bad-date' })] })
+    const errors = validateData({
+      headers: VALID_HEADERS,
+      rows: [makeRow({ Date: 'bad-date' })],
+    })
     expect(errors.some((e) => e.includes('"Date"'))).toBe(true)
   })
 
   it('reports invalid amount', () => {
-    const errors = validateData({ headers: VALID_HEADERS, rows: [makeRow({ Amount: 'abc' })] })
+    const errors = validateData({
+      headers: VALID_HEADERS,
+      rows: [makeRow({ Amount: 'abc' })],
+    })
     expect(errors.some((e) => e.includes('"Amount"'))).toBe(true)
   })
 
@@ -141,7 +159,10 @@ describe('validateData', () => {
 // buildReport
 // ---------------------------------------------------------------------------
 
-const makeTableData = (rows) => ({ headers: ['Description', 'Amount', 'Category'], rows })
+const makeTableData = (rows) => ({
+  headers: ['Description', 'Amount', 'Category'],
+  rows,
+})
 const makeOwners = (ownerList) => ownerList.map((owner) => ({ status: 'done', owner }))
 
 describe('buildReport', () => {
@@ -165,7 +186,9 @@ describe('buildReport', () => {
 
   it('excludes MOBILE PAYMENT rows', () => {
     const report = buildReport(
-      makeTableData([{ Description: 'MOBILE PAYMENT - THANK YOU', Amount: 200, Category: '' }]),
+      makeTableData([
+        { Description: 'MOBILE PAYMENT - THANK YOU', Amount: 200, Category: '' },
+      ]),
       makeOwners(['Alex'])
     )
     expect(report.Alex.total).toBe(0)
@@ -274,7 +297,8 @@ describe('computeSettlement', () => {
 // ---------------------------------------------------------------------------
 
 describe('fmt', () => {
-  it('formats positive number as USD currency', () => expect(fmt(1234.5)).toBe('$1,234.50'))
+  it('formats positive number as USD currency', () =>
+    expect(fmt(1234.5)).toBe('$1,234.50'))
   it('formats zero', () => expect(fmt(0)).toBe('$0.00'))
   it('formats negative number', () => expect(fmt(-42)).toBe('-$42.00'))
 })

@@ -33,7 +33,9 @@ header {
     cursor: pointer;
     color: var(--text);
     background: transparent;
-    transition: background 0.15s, color 0.15s;
+    transition:
+      background 0.15s,
+      color 0.15s;
 
     &:hover {
       color: var(--text-h);
@@ -42,7 +44,7 @@ header {
     &.active {
       background: var(--bg);
       color: var(--text-h);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     }
   }
 }
@@ -100,28 +102,46 @@ header {
 
 .report-card-alex {
   background: rgba(59, 130, 246, 0.1);
-  .report-card-label, .report-card-total { color: #2563eb; }
+  .report-card-label,
+  .report-card-total {
+    color: #2563eb;
+  }
   @media (prefers-color-scheme: dark) {
     background: rgba(59, 130, 246, 0.15);
-    .report-card-label, .report-card-total { color: #93c5fd; }
+    .report-card-label,
+    .report-card-total {
+      color: #93c5fd;
+    }
   }
 }
 
 .report-card-sam {
   background: rgba(16, 185, 129, 0.1);
-  .report-card-label, .report-card-total { color: #059669; }
+  .report-card-label,
+  .report-card-total {
+    color: #059669;
+  }
   @media (prefers-color-scheme: dark) {
     background: rgba(16, 185, 129, 0.15);
-    .report-card-label, .report-card-total { color: #6ee7b7; }
+    .report-card-label,
+    .report-card-total {
+      color: #6ee7b7;
+    }
   }
 }
 
 .report-card-shared {
   background: rgba(139, 92, 246, 0.1);
-  .report-card-label, .report-card-total { color: #7c3aed; }
+  .report-card-label,
+  .report-card-total {
+    color: #7c3aed;
+  }
   @media (prefers-color-scheme: dark) {
     background: rgba(139, 92, 246, 0.15);
-    .report-card-label, .report-card-total { color: #c4b5fd; }
+    .report-card-label,
+    .report-card-total {
+      color: #c4b5fd;
+    }
   }
 }
 
@@ -146,7 +166,9 @@ header {
   padding: 48px 24px;
   text-align: center;
   cursor: pointer;
-  transition: border-color 0.2s, background 0.2s;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -345,7 +367,9 @@ tbody {
     display: inline-flex;
     align-items: center;
     border-radius: 4px;
-    transition: opacity 0.15s, background 0.15s;
+    transition:
+      opacity 0.15s,
+      background 0.15s;
 
     svg {
       width: 12px;
@@ -411,7 +435,9 @@ tr:hover .owner-edit-btn {
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .owner-spinner {
@@ -522,7 +548,9 @@ tr:hover .owner-edit-btn {
     display: inline-flex;
     align-items: center;
     border-radius: 4px;
-    transition: opacity 0.15s, background 0.15s;
+    transition:
+      opacity 0.15s,
+      background 0.15s;
 
     svg {
       width: 12px;

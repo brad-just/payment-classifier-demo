@@ -5,7 +5,10 @@ const STORAGE_KEY = 'payment-classifier-session'
 
 const SAMPLE_SESSION = {
   fileName: 'payments.csv',
-  tableData: { headers: ['Date', 'Amount'], rows: [{ Date: '2024-01-01', Amount: 10 }] },
+  tableData: {
+    headers: ['Date', 'Amount'],
+    rows: [{ Date: '2024-01-01', Amount: 10 }],
+  },
   owners: [{ status: 'done', owner: 'Alex', confidence: 'high', reasoning: 'Test' }],
 }
 
@@ -61,7 +64,11 @@ describe('loadSession', () => {
 
 describe('saveSession', () => {
   it('writes session JSON to localStorage', () => {
-    saveSession(SAMPLE_SESSION.fileName, SAMPLE_SESSION.tableData, SAMPLE_SESSION.owners)
+    saveSession(
+      SAMPLE_SESSION.fileName,
+      SAMPLE_SESSION.tableData,
+      SAMPLE_SESSION.owners
+    )
     const raw = localStorage.getItem(STORAGE_KEY)
     const parsed = JSON.parse(raw)
     expect(parsed.fileName).toBe('payments.csv')

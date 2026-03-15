@@ -28,6 +28,9 @@ export default defineConfig([
     },
     rules: {
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      // Disabled: fires on every obj[variable] access — all instances here are
+      // intentional bracket notation over CSV row data with controlled keys.
+      'security/detect-object-injection': 'off',
     },
   },
 ])

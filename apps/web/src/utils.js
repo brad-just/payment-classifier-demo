@@ -60,11 +60,18 @@ export function validateData({ headers, rows }) {
       rowErrors.push(`Row ${rowNum}: "Date" is not a valid date (got "${row['Date']}")`)
     }
     if (!isValidAmount(row['Amount'])) {
-      rowErrors.push(`Row ${rowNum}: "Amount" is not a valid number (got "${row['Amount']}")`)
+      rowErrors.push(
+        `Row ${rowNum}: "Amount" is not a valid number (got "${row['Amount']}")`
+      )
     }
     for (const field of STRING_FIELDS) {
       const val = row[field]
-      if (val !== undefined && val !== null && typeof val !== 'string' && typeof val !== 'number') {
+      if (
+        val !== undefined &&
+        val !== null &&
+        typeof val !== 'string' &&
+        typeof val !== 'number'
+      ) {
         rowErrors.push(`Row ${rowNum}: "${field}" has an unexpected type`)
       }
     }
@@ -107,7 +114,8 @@ export function parseFile(file) {
         Papa.parse(file, {
           header: true,
           skipEmptyLines: true,
-          complete: (result) => resolve({ headers: result.meta.fields, rows: result.data }),
+          complete: (result) =>
+            resolve({ headers: result.meta.fields, rows: result.data }),
           error: reject,
         })
       })
@@ -123,7 +131,9 @@ export function parseFile(file) {
       reader.onerror = reject
       reader.readAsArrayBuffer(file)
     } else {
-      reject(new Error('Unsupported file type. Please upload a .csv, .xlsx, or .xls file.'))
+      reject(
+        new Error('Unsupported file type. Please upload a .csv, .xlsx, or .xls file.')
+      )
     }
   })
 }
@@ -142,7 +152,8 @@ export async function fetchWithRetry(url, options, maxRetries = 2) {
     } catch (err) {
       if (err.name === 'AbortError') throw err
       lastError = err
-      if (attempt < maxRetries) await new Promise((r) => setTimeout(r, 500 * (attempt + 1)))
+      if (attempt < maxRetries)
+        await new Promise((r) => setTimeout(r, 500 * (attempt + 1)))
     }
   }
   throw lastError
@@ -201,7 +212,8 @@ export function computeSettlement(report, incomeOverrides) {
 // Formatting
 // ---------------------------------------------------------------------------
 
-export const fmt = (n) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
+export const fmt = (n) =>
+  n.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
 export const pct = (n) => (n * 100).toFixed(2) + '%'
 
 // ---------------------------------------------------------------------------
@@ -216,7 +228,9 @@ export function loadSession() {
     if (!raw) return null
     const { fileName, tableData, owners } = JSON.parse(raw)
     const restoredOwners = owners.map((o) =>
-      o.status === 'pending' ? { status: 'error', error: 'Classification interrupted — re-upload to retry.' } : o
+      o.status === 'pending'
+        ? { status: 'error', error: 'Classification interrupted — re-upload to retry.' }
+        : o
     )
     return { fileName, tableData, owners: restoredOwners }
   } catch {

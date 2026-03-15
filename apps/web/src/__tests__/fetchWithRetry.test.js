@@ -22,9 +22,9 @@ describe('fetchWithRetry', () => {
   it('retries on server error and succeeds on second attempt', async () => {
     const failResponse = { ok: false, status: 500 }
     const okResponse = { ok: true }
-    vi.stubGlobal('fetch', vi.fn()
-      .mockResolvedValueOnce(failResponse)
-      .mockResolvedValueOnce(okResponse)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce(failResponse).mockResolvedValueOnce(okResponse)
     )
 
     const promise = fetchWithRetry('/api/test', {}, 2)
@@ -56,7 +56,7 @@ describe('fetchWithRetry', () => {
 
   it('uses exponential backoff delay between retries', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 }))
-    const setTimeoutSpy = vi.spyOn(global, 'setTimeout')
+    const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout')
 
     const promise = fetchWithRetry('/api/test', {}, 2)
     promise.catch(() => {})

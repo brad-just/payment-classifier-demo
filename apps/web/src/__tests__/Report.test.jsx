@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Report } from '../App.jsx'
 
@@ -23,7 +23,12 @@ const TABLE_DATA = {
   rows: [
     { Date: '2024-01-15', Description: 'STARBUCKS', Amount: 50, Category: 'Dining' },
     { Date: '2024-01-16', Description: 'AWS', Amount: 200, Category: 'Tech' },
-    { Date: '2024-01-17', Description: 'WHOLE FOODS', Amount: 120, Category: 'Groceries' },
+    {
+      Date: '2024-01-17',
+      Description: 'WHOLE FOODS',
+      Amount: 120,
+      Category: 'Groceries',
+    },
   ],
 }
 
@@ -137,7 +142,9 @@ describe('Report — download button', () => {
 
   it('renders the Download Results button', () => {
     render(<Report tableData={TABLE_DATA} owners={OWNERS_DONE} />)
-    expect(screen.getByRole('button', { name: /download results/i })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /download results/i })
+    ).toBeInTheDocument()
   })
 
   it('is disabled while classification is in progress', () => {
@@ -150,7 +157,10 @@ describe('Report — download button', () => {
     render(<Report tableData={TABLE_DATA} owners={OWNERS_DONE} />)
     await userEvent.click(screen.getByRole('button', { name: /download results/i }))
     expect(writeFile).toHaveBeenCalledTimes(1)
-    expect(writeFile).toHaveBeenCalledWith(expect.anything(), 'payment-classifier-results.xlsx')
+    expect(writeFile).toHaveBeenCalledWith(
+      expect.anything(),
+      'payment-classifier-results.xlsx'
+    )
   })
 })
 

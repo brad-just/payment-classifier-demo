@@ -17,7 +17,9 @@ describe('RowErrorPanel', () => {
       { status: 'done', owner: 'Alex' },
       { status: 'done', owner: 'Sam' },
     ]
-    const { container } = render(<RowErrorPanel owners={owners} tableData={TABLE_DATA} />)
+    const { container } = render(
+      <RowErrorPanel owners={owners} tableData={TABLE_DATA} />
+    )
     expect(container.firstChild).toBeNull()
   })
 

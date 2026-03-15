@@ -157,7 +157,8 @@ structured_llm = ChatAnthropic(
     model="claude-sonnet-4-6", temperature=0, rate_limiter=_rate_limiter
 ).with_structured_output(OwnerOutput)
 
-SYSTEM_PROMPT = """You are a financial transaction attribution assistant. Your job is to determine who a payment should be attributed to.
+SYSTEM_PROMPT = """You are a financial transaction attribution assistant.
+Your job is to determine who a payment should be attributed to.
 
 Valid owners are exactly: "Alex", "Sam", or "Shared".
 - Alex: a personal expense attributable to Alex
@@ -169,31 +170,41 @@ You have five tools available:
 - lookup_by_statement_name: search past rows by the name on the statement
 - lookup_by_address: search past rows by merchant address
 - explore_owners_by_category: see owner distribution for a spending category
-- get_day_of_week: get the day of the week for the transaction date — weekday vs weekend can help distinguish business from personal expenses
+- get_day_of_week: get the day of the week for the transaction date — weekday
+  vs weekend can help distinguish business from personal expenses
 
 A couple of additional rules of thumb figuring out cost owner are:
-- If a meal for two (cost over $30) happened on the weekend it is probably a shared meal -> "Shared"
+- If a meal for two (cost over $30) happened on the weekend it is probably
+  a shared meal -> "Shared"
 - Grocery shopping for the week is usually shared -> "Shared"
 - Target shopping is generally shared -> "Shared"
 - Home depo and home improvement expenses are generally shared -> "Shared"
 - Pet expenses and vet bills are shared -> "Shared"
-- Individual shopping trips, coffee shops, and amazon shopping are usually owned by an either "Alex" or "Sam"
-- Individual subscription like apple.com, spotify, google, and medium are individual expenses -> "Alex" or "Sam"
+- Individual shopping trips, coffee shops, and amazon shopping are usually
+  owned by an either "Alex" or "Sam"
+- Individual subscription like apple.com, spotify, google, and medium are
+  individual expenses -> "Alex" or "Sam"
 - Gas is always paid for by Alex
 
 Card_Member attribution:
 - Each transaction includes a Card_Member field indicating whose card was used.
-- Once you have determined that an expense is individual (not Shared), use Card_Member as the primary signal for which owner to attribute it to.
-- Use lookup_by_description to find past rows for the same merchant — pay attention to which Card_Member values map to which Owner in the historical data to learn the correct mapping.
-- If past rows consistently show a particular Card_Member attributed to a specific owner, apply that mapping with high confidence.
+- Once you have determined that an expense is individual (not Shared), use
+  Card_Member as the primary signal for which owner to attribute it to.
+- Use lookup_by_description to find past rows for the same merchant — pay
+  attention to which Card_Member values map to which Owner in the historical
+  data to learn the correct mapping.
+- If past rows consistently show a particular Card_Member attributed to a
+  specific owner, apply that mapping with high confidence.
 
 Strategy:
 1. Start with lookup_by_description using the transaction description.
 2. If results are ambiguous or absent, try lookup_by_statement_name.
 3. If still ambiguous, try lookup_by_address to distinguish between merchants.
 4. If individual lookups are inconclusive, call explore_owners_by_category.
-5. For individual (non-Shared) expenses, use the Card_Member field and historical Card_Member→Owner mappings to make the final attribution.
-6. Once you have enough evidence, stop calling tools — the final answer will be collected separately.
+5. For individual (non-Shared) expenses, use the Card_Member field and
+   historical Card_Member→Owner mappings to make the final attribution.
+6. Once you have enough evidence, stop calling tools — the final answer will
+   be collected separately.
 
 When past rows agree on an owner, use that owner with high confidence.
 When past rows are mixed or absent, reason from the merchant type and context."""
@@ -213,10 +224,11 @@ def format_response(state: AgentState) -> dict[str, Any]:
     Invoke the structured output LLM with the full conversation history to
     produce a guaranteed typed OwnerOutput — no regex parsing needed.
     """
-    messages = list(state.messages) + [
+    messages = [
+        *state.messages,
         HumanMessage(
             content="Based on your research above, provide your final attribution."
-        )
+        ),
     ]
     result = structured_llm.invoke(messages)
     return {"result": result}
@@ -277,7 +289,8 @@ async def classify_row(row: PaymentRow, row_index: int) -> ClassificationResult:
             f"- Description: {row.Description}\n"
             f"- Statement name: {row.Appears_On_Your_Statement_As}\n"
             f"- Amount: {row.Amount}\n"
-            f"- Address: {row.Address}, {row.City_State} {row.Zip_Code}, {row.Country}\n"
+            f"- Address: {row.Address},"
+            f" {row.City_State} {row.Zip_Code}, {row.Country}\n"
             f"- Category: {row.Category}\n"
             f"- Card_Member: {row.Card_Member}"
         )
@@ -297,7 +310,9 @@ async def classify_row(row: PaymentRow, row_index: int) -> ClassificationResult:
             original_category=row.Category,
             suggested_category="Shared",
             confidence="low",
-            reasoning="Agent exceeded maximum tool calls without reaching a conclusion.",
+            reasoning=(
+                "Agent exceeded maximum tool calls without reaching a conclusion."
+            ),
         )
 
     result: OwnerOutput = final_state["result"]
