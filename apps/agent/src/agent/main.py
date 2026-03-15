@@ -1,16 +1,21 @@
-import json
+import asyncio
 import os
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from sse_starlette.sse import EventSourceResponse
+from openinference.instrumentation.langchain import LangChainInstrumentor
+from phoenix.otel import register
 
 from .agent import classify_row
-from .db import close_pool
-from .models import ClassifyRequest
+from .db import close_pool, insert_payments
+from .models import ClassificationResult, ClassifyRequest, InsertRequest, InsertResult
 
 load_dotenv()
+
+_endpoint = os.getenv("PHOENIX_COLLECTOR_ENDPOINT", "http://localhost:4317")
+tracer_provider = register(project_name="payment-classifier", endpoint=_endpoint)
+LangChainInstrumentor().instrument(tracer_provider=tracer_provider)
 
 app = FastAPI(title="Payment Classifier Agent", version="0.1.0")
 
@@ -23,6 +28,7 @@ async def shutdown():
 def run():
     import uvicorn
     uvicorn.run("agent.main:app", host="0.0.0.0", port=8000, reload=True)
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -37,31 +43,49 @@ async def health():
     return {"status": "ok"}
 
 
-@app.post("/classify")
+@app.post("/classify", response_model=list[ClassificationResult])
 async def classify(request: ClassifyRequest):
     """
-    Stream classification results for each payment row as Server-Sent Events.
-
-    Each event is a JSON-encoded ClassificationResult. A final event with
-    data={"done": true} signals completion.
+    Classify all rows concurrently and return the full list of results.
     """
     if not request.rows:
         raise HTTPException(status_code=400, detail="No rows provided.")
 
-    async def event_stream():
-        for index, row in enumerate(request.rows):
-            try:
-                result = await classify_row(row, index)
-                yield {
-                    "event": "result",
-                    "data": result.model_dump_json(),
-                }
-            except Exception as exc:
-                yield {
-                    "event": "error",
-                    "data": json.dumps({"row_index": index, "error": str(exc)}),
-                }
+    results = await asyncio.gather(
+        *[classify_row(row, index) for index, row in enumerate(request.rows)],
+        return_exceptions=True,
+    )
 
-        yield {"event": "done", "data": json.dumps({"done": True})}
+    response: list[ClassificationResult] = []
+    for index, result in enumerate(results):
+        if isinstance(result, Exception):
+            response.append(ClassificationResult(
+                row_index=index,
+                original_category=request.rows[index].Category,
+                suggested_category="Shared",
+                confidence="low",
+                reasoning=f"Classification failed: {result}",
+            ))
+        else:
+            response.append(result)
 
-    return EventSourceResponse(event_stream())
+    return response
+
+
+@app.post("/insert", response_model=InsertResult)
+async def insert(request: InsertRequest):
+    """
+    Insert classified payment rows into the database.
+    Each row includes the payment data and its resolved Owner.
+    Rows with a duplicate Reference are skipped.
+    """
+    if not request.rows:
+        raise HTTPException(status_code=400, detail="No rows provided.")
+
+    rows_with_owner = [
+        {**item.row, "Owner": item.owner}
+        for item in request.rows
+    ]
+
+    inserted, skipped = await insert_payments(rows_with_owner)
+    return InsertResult(inserted=inserted, skipped=skipped)

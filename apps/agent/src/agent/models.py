@@ -29,3 +29,17 @@ class ClassificationResult(BaseModel):
     suggested_category: str  # "Alex" | "Sam" | "Shared"
     confidence: str          # "high" | "medium" | "low"
     reasoning: str
+
+
+class InsertRow(BaseModel):
+    row: dict
+    owner: str
+
+
+class InsertRequest(BaseModel):
+    rows: list[InsertRow]
+
+
+class InsertResult(BaseModel):
+    inserted: int
+    skipped: int

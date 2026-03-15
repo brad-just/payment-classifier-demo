@@ -16,6 +16,12 @@ services:
       timeout: 5s
       retries: 10
 
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    ports:
+      - "6006:6006"   # Phoenix UI
+      - "4317:4317"   # OTLP gRPC collector
+
   agent:
     build:
       context: ./apps/agent
@@ -23,11 +29,14 @@ services:
       DATABASE_URL: postgresql://payments:payments@db:5432/payments
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
       CORS_ORIGINS: http://localhost:3000
+      PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:4317
     ports:
       - "8000:8000"
     depends_on:
       db:
         condition: service_healthy
+      phoenix:
+        condition: service_started
 
   web:
     build:

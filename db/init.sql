@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS payments (
     "City_State"                    TEXT,
     "Zip_Code"                      TEXT,
     "Country"                       TEXT,
-    "Reference"                     TEXT,
+    "Reference"                     TEXT UNIQUE,
     "Category"                      TEXT
 );
 
