@@ -13,7 +13,9 @@ CREATE TABLE IF NOT EXISTS payments (
     "Zip_Code"                      TEXT,
     "Country"                       TEXT,
     "Reference"                     TEXT UNIQUE,
-    "Category"                      TEXT
+    "Category"                      TEXT,
+    created_ts                      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_ts                      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- Index the columns the agent queries against for fast lookups

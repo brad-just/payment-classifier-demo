@@ -119,9 +119,12 @@ async def insert_payments(rows: list[dict[str, Any]]) -> tuple[int, int]:
                 INSERT INTO payments (
                     "Date", "Owner", "Description", "Card_Member", "Account_Number",
                     "Amount", "Extended_Details", "Appears_On_Your_Statement_As",
-                    "Address", "City_State", "Zip_Code", "Country", "Reference", "Category"
-                ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
-                ON CONFLICT ("Reference") DO NOTHING
+                    "Address", "City_State", "Zip_Code", "Country", "Reference", "Category",
+                    created_ts, updated_ts
+                ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14, NOW(), NOW())
+                ON CONFLICT ("Reference") DO UPDATE
+                    SET "Owner"      = EXCLUDED."Owner",
+                        updated_ts   = NOW()
                 """,
                 row.get("Date"),
                 row.get("Owner"),
