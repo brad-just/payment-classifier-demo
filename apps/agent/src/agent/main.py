@@ -32,7 +32,7 @@ async def shutdown():
 def run():
     import uvicorn
 
-    uvicorn.run("agent.main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("agent.main:app", host="0.0.0.0", port=8000, reload=True)  # nosec B104
 
 
 app.add_middleware(

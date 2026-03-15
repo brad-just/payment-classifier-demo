@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
-import * as XLSX from 'xlsx'
+import ExcelJS from 'exceljs'
 import './App.css'
 import {
   OWNERS,
@@ -98,8 +98,8 @@ export function Report({ tableData, owners }) {
     setEditingIncome(null)
   }
 
-  const downloadResults = () => {
-    const wb = XLSX.utils.book_new()
+  const downloadResults = async () => {
+    const workbook = new ExcelJS.Workbook()
 
     // Sheet 1: all classified rows with Owner column first
     const s1Headers = ['Owner', ...tableData.headers]
@@ -107,22 +107,19 @@ export function Report({ tableData, owners }) {
       const owner = owners[i]?.status === 'done' ? owners[i].owner : ''
       return [owner, ...tableData.headers.map((h) => row[h] ?? '')]
     })
-    const sheet1 = XLSX.utils.aoa_to_sheet([s1Headers, ...s1Rows])
-    sheet1['!cols'] = s1Headers.map((h) => ({
-      wch: h === 'Owner' || h === 'Description' ? 24 : 16,
-    }))
-    XLSX.utils.book_append_sheet(wb, sheet1, 'Classified Results')
+    const sheet1 = workbook.addWorksheet('Classified Results')
+    sheet1.addRows([s1Headers, ...s1Rows])
+    s1Headers.forEach((h, i) => {
+      sheet1.getColumn(i + 1).width = h === 'Owner' || h === 'Description' ? 24 : 16
+    })
 
     // Sheet 2: Totals table + Settlement table
     const s2 = []
-
     s2.push(['Owner', 'Total', 'Transactions'])
     OWNERS.forEach((owner) => {
       s2.push([owner, report[owner].total, report[owner].rows.length])
     })
-
     s2.push([]) // blank separator row
-
     s2.push(['Owner', 'Income', '% of Total', 'Total Owes'])
     settlement.forEach(({ owner, income, pct: p, owes }) => {
       s2.push([owner, income, p, owes])
@@ -134,29 +131,39 @@ export function Report({ tableData, owners }) {
       settlement.reduce((sum, r) => sum + r.owes, 0),
     ])
 
-    const sheet2 = XLSX.utils.aoa_to_sheet(s2)
+    const sheet2 = workbook.addWorksheet('Summary')
+    sheet2.addRows(s2)
 
-    // Format specific cells by row to avoid column bleed-over
-    // Totals table: rows 1–3 (0-indexed), col 1 = Total amount
-    ;[1, 2, 3].forEach((r) => {
-      const addr = XLSX.utils.encode_cell({ r, c: 1 })
-      if (sheet2[addr]?.t === 'n') sheet2[addr].z = '"$"#,##0.00'
+    // Format specific cells by row to avoid column bleed-over.
+    // ExcelJS uses 1-indexed rows/cols; s2 array row 0 = sheet row 1.
+    // Totals table data: sheet rows 2–4, col 2 = Total amount
+    ;[2, 3, 4].forEach((r) => {
+      const cell = sheet2.getCell(r, 2)
+      if (typeof cell.value === 'number') cell.numFmt = '"$"#,##0.00'
     })
-    // Settlement table: rows 6–8 (header at row 5, data at 6–7, total at 8), cols 1=Income, 2=Pct, 3=Owes
-    ;[6, 7, 8].forEach((r) => {
-      const currency = [1, 3]
-      currency.forEach((c) => {
-        const addr = XLSX.utils.encode_cell({ r, c })
-        if (sheet2[addr]?.t === 'n') sheet2[addr].z = '"$"#,##0.00'
+    // Settlement table data: sheet rows 7–9 (header at row 6), cols 2=Income, 4=Owes, 3=Pct
+    ;[7, 8, 9].forEach((r) => {
+      ;[2, 4].forEach((c) => {
+        const cell = sheet2.getCell(r, c)
+        if (typeof cell.value === 'number') cell.numFmt = '"$"#,##0.00'
       })
-      const pctAddr = XLSX.utils.encode_cell({ r, c: 2 })
-      if (sheet2[pctAddr]?.t === 'n') sheet2[pctAddr].z = '0.00%'
+      const pctCell = sheet2.getCell(r, 3)
+      if (typeof pctCell.value === 'number') pctCell.numFmt = '0.00%'
     })
-    sheet2['!cols'] = [{ wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 14 }]
+    ;[14, 14, 12, 14].forEach((w, i) => {
+      sheet2.getColumn(i + 1).width = w
+    })
 
-    XLSX.utils.book_append_sheet(wb, sheet2, 'Summary')
-
-    XLSX.writeFile(wb, 'payment-classifier-results.xlsx')
+    const buffer = await workbook.xlsx.writeBuffer()
+    const blob = new Blob([buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'payment-classifier-results.xlsx'
+    a.click()
+    URL.revokeObjectURL(url)
   }
 
   if (!tableData) {

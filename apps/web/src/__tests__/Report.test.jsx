@@ -3,16 +3,24 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Report } from '../App.jsx'
 
-// Mock XLSX so downloadResults doesn't try to write a real file
-vi.mock('xlsx', () => ({
-  utils: {
-    book_new: vi.fn(() => ({})),
-    aoa_to_sheet: vi.fn(() => ({})),
-    book_append_sheet: vi.fn(),
-    encode_cell: vi.fn(() => 'A1'),
-  },
-  writeFile: vi.fn(),
-}))
+// vi.hoisted ensures these are initialised before vi.mock hoisting runs
+const { mockWriteBuffer, MockWorkbook } = vi.hoisted(() => {
+  const mockWriteBuffer = vi.fn(() => Promise.resolve(new ArrayBuffer(0)))
+  const MockWorkbook = vi.fn(function () {
+    return {
+      addWorksheet: vi.fn(() => ({
+        addRows: vi.fn(),
+        getCell: vi.fn(() => ({ value: 0 })),
+        getColumn: vi.fn(() => ({})),
+      })),
+      xlsx: { writeBuffer: mockWriteBuffer },
+    }
+  })
+  return { mockWriteBuffer, MockWorkbook }
+})
+
+// Mock ExcelJS so downloadResults doesn't try to build a real file
+vi.mock('exceljs', () => ({ default: { Workbook: MockWorkbook } }))
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -152,15 +160,13 @@ describe('Report — download button', () => {
     expect(screen.getByRole('button', { name: /download results/i })).toBeDisabled()
   })
 
-  it('calls XLSX.writeFile when clicked', async () => {
-    const { writeFile } = await import('xlsx')
+  it('calls writeBuffer and triggers download when clicked', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:test')
+    URL.revokeObjectURL = vi.fn()
     render(<Report tableData={TABLE_DATA} owners={OWNERS_DONE} />)
     await userEvent.click(screen.getByRole('button', { name: /download results/i }))
-    expect(writeFile).toHaveBeenCalledTimes(1)
-    expect(writeFile).toHaveBeenCalledWith(
-      expect.anything(),
-      'payment-classifier-results.xlsx'
-    )
+    expect(mockWriteBuffer).toHaveBeenCalledTimes(1)
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(1)
   })
 })
 

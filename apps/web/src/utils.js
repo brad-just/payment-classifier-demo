@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx'
+import ExcelJS from 'exceljs'
 
 // ---------------------------------------------------------------------------
 // Validation helpers
@@ -121,12 +121,38 @@ export function parseFile(file) {
       })
     } else if (ext === 'xlsx' || ext === 'xls') {
       const reader = new FileReader()
-      reader.onload = (e) => {
-        const workbook = XLSX.read(e.target.result, { type: 'array' })
-        const sheet = workbook.Sheets[workbook.SheetNames[0]]
-        const data = XLSX.utils.sheet_to_json(sheet, { defval: '' })
-        const headers = data.length > 0 ? Object.keys(data[0]) : []
-        resolve({ headers, rows: data })
+      reader.onload = async (e) => {
+        try {
+          const workbook = new ExcelJS.Workbook()
+          await workbook.xlsx.load(e.target.result)
+          const sheet = workbook.worksheets[0]
+          const headers = sheet
+            .getRow(1)
+            .values.slice(1)
+            .map((v) => String(v ?? ''))
+          const rows = []
+          sheet.eachRow((row, rowNum) => {
+            if (rowNum === 1) return
+            const obj = {}
+            headers.forEach((h, i) => {
+              const cell = row.getCell(i + 1)
+              const v = cell.value
+              if (v === null || v === undefined) {
+                obj[h] = ''
+              } else if (typeof v === 'object' && 'result' in v) {
+                obj[h] = v.result ?? '' // formula cell — use computed result
+              } else if (typeof v === 'object' && 'richText' in v) {
+                obj[h] = v.richText.map((r) => r.text).join('') // rich text
+              } else {
+                obj[h] = v
+              }
+            })
+            rows.push(obj)
+          })
+          resolve({ headers, rows })
+        } catch (err) {
+          reject(err)
+        }
       }
       reader.onerror = reject
       reader.readAsArrayBuffer(file)
