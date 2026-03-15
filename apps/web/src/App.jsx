@@ -236,19 +236,22 @@ function Report({ tableData, owners }) {
 
     const sheet2 = XLSX.utils.aoa_to_sheet(s2)
 
-    // Format currency and percentage columns
-    const currencyCols = { 'B': true, 'D': true }
-    const pctCols = { 'C': true }
-    const range = XLSX.utils.decode_range(sheet2['!ref'])
-    for (let R = range.s.r; R <= range.e.r; R++) {
-      for (let C = range.s.c; C <= range.e.c; C++) {
-        const col = XLSX.utils.encode_col(C)
-        const addr = XLSX.utils.encode_cell({ r: R, c: C })
-        if (!sheet2[addr] || sheet2[addr].t !== 'n') continue
-        if (currencyCols[col]) sheet2[addr].z = '"$"#,##0.00'
-        if (pctCols[col]) sheet2[addr].z = '0.00%'
-      }
-    }
+    // Format specific cells by row to avoid column bleed-over
+    // Totals table: rows 1–3 (0-indexed), col 1 = Total amount
+    ;[1, 2, 3].forEach((r) => {
+      const addr = XLSX.utils.encode_cell({ r, c: 1 })
+      if (sheet2[addr]?.t === 'n') sheet2[addr].z = '"$"#,##0.00'
+    })
+    // Settlement table: rows 6–7 (header at row 5, data at 6–7), cols 1=Income, 2=Pct, 3=Owes
+    ;[6, 7].forEach((r) => {
+      const currency = [1, 3]
+      currency.forEach((c) => {
+        const addr = XLSX.utils.encode_cell({ r, c })
+        if (sheet2[addr]?.t === 'n') sheet2[addr].z = '"$"#,##0.00'
+      })
+      const pctAddr = XLSX.utils.encode_cell({ r, c: 2 })
+      if (sheet2[pctAddr]?.t === 'n') sheet2[pctAddr].z = '0.00%'
+    })
     sheet2['!cols'] = [{ wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 14 }]
 
     XLSX.utils.book_append_sheet(wb, sheet2, 'Summary')
