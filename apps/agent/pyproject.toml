@@ -14,7 +14,6 @@ dependencies = [
     "pydantic>=2.12.5",
     "python-dotenv>=1.2.2",
     "tenacity>=8.0.0",
-    "sse-starlette>=3.3.2",
     "uvicorn[standard]>=0.41.0",
 ]
 
@@ -29,11 +28,17 @@ dev = [
     "pytest>=8.0.0",
     "pytest-asyncio>=0.23.0",
     "httpx>=0.27.0",
+    "agentevals>=0.0.3",
+    "black>=24.0.0",
+    "ruff>=0.9.0",
+    "bandit[toml]>=1.8.0",
+    "pip-audit>=2.7.0",
 ]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
-testpaths = ["tests"]
+testpaths = ["tests", "evals"]
+markers = ["eval: slow accuracy evals against real LLM (deselect with -m 'not eval')"]
 
 [build-system]
 requires = ["hatchling"]
@@ -41,3 +46,24 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/agent"]
+
+[tool.black]
+line-length = 88
+target-version = ["py310"]
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "F",   # pyflakes (unused imports, undefined names)
+    "I",   # isort (import ordering)
+    "UP",  # pyupgrade (modern Python idioms)
+    "B",   # flake8-bugbear (common bugs)
+    "RUF", # ruff-specific rules
+]
+
+[tool.bandit]
+targets = ["src"]
+skips = ["B101"]  # assert statements are fine in tests

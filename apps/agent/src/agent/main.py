@@ -13,7 +13,9 @@ from .models import ClassificationResult, ClassifyRequest, InsertRequest, Insert
 
 load_dotenv()
 
-_semaphore = asyncio.Semaphore(5)  # cap concurrent Claude API calls to avoid rate limits
+_semaphore = asyncio.Semaphore(
+    5
+)  # cap concurrent Claude API calls to avoid rate limits
 
 _endpoint = os.getenv("PHOENIX_COLLECTOR_ENDPOINT", "http://localhost:4317")
 tracer_provider = register(project_name="payment-classifier", endpoint=_endpoint)
@@ -29,6 +31,7 @@ async def shutdown():
 
 def run():
     import uvicorn
+
     uvicorn.run("agent.main:app", host="0.0.0.0", port=8000, reload=True)
 
 
@@ -66,13 +69,15 @@ async def classify(request: ClassifyRequest):
     response: list[ClassificationResult] = []
     for index, result in enumerate(results):
         if isinstance(result, Exception):
-            response.append(ClassificationResult(
-                row_index=index,
-                original_category=request.rows[index].Category,
-                suggested_category="Shared",
-                confidence="low",
-                reasoning=f"Classification failed: {result}",
-            ))
+            response.append(
+                ClassificationResult(
+                    row_index=index,
+                    original_category=request.rows[index].Category,
+                    suggested_category="Shared",
+                    confidence="low",
+                    reasoning=f"Classification failed: {result}",
+                )
+            )
         else:
             response.append(result)
 
@@ -89,10 +94,7 @@ async def insert(request: InsertRequest):
     if not request.rows:
         raise HTTPException(status_code=400, detail="No rows provided.")
 
-    rows_with_owner = [
-        {**item.row, "Owner": item.owner}
-        for item in request.rows
-    ]
+    rows_with_owner = [{**item.row, "Owner": item.owner} for item in request.rows]
 
     inserted, skipped = await insert_payments(rows_with_owner)
     return InsertResult(inserted=inserted, skipped=skipped)

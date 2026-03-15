@@ -12,30 +12,34 @@ Graph shape:
 from typing import Annotated, Any, Literal
 
 import anthropic
-from langgraph.errors import GraphRecursionError  # type: ignore[import-untyped]
-from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential_jitter
-
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.rate_limiters import InMemoryRateLimiter
 from langchain_core.tools import tool
-from langgraph.graph import StateGraph, END
+from langgraph.errors import GraphRecursionError  # type: ignore[import-untyped]
+from langgraph.graph import END, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
 from pydantic import BaseModel
+from tenacity import (
+    retry,
+    retry_if_exception_type,
+    stop_after_attempt,
+    wait_exponential_jitter,
+)
 
 from .db import (
+    explore_by_category,
     fetch_by_address,
     fetch_by_description,
     fetch_by_statement_name,
-    explore_by_category,
 )
 from .models import ClassificationResult, PaymentRow
-
 
 # ---------------------------------------------------------------------------
 # State
 # ---------------------------------------------------------------------------
+
 
 class OwnerOutput(BaseModel):
     owner: Literal["Alex", "Sam", "Shared"]
@@ -54,6 +58,7 @@ class AgentState(BaseModel):
 # Tools
 # ---------------------------------------------------------------------------
 
+
 @tool
 async def lookup_by_description(description: str) -> list[dict]:
     """
@@ -62,7 +67,9 @@ async def lookup_by_description(description: str) -> list[dict]:
     you recognise the merchant or transaction description.
     """
     results = await fetch_by_description(description)
-    return results or [{"message": f"No past rows found matching description '{description}'."}]
+    return results or [
+        {"message": f"No past rows found matching description '{description}'."}
+    ]
 
 
 @tool
@@ -73,7 +80,9 @@ async def lookup_by_statement_name(statement_name: str) -> list[dict]:
     Owner. Use this when the description alone is ambiguous.
     """
     results = await fetch_by_statement_name(statement_name)
-    return results or [{"message": f"No past rows found matching statement name '{statement_name}'."}]
+    return results or [
+        {"message": f"No past rows found matching statement name '{statement_name}'."}
+    ]
 
 
 @tool
@@ -95,6 +104,7 @@ def get_day_of_week(date: str) -> str:
     which can help distinguish personal from business expenses.
     """
     from datetime import datetime
+
     for fmt in ("%Y-%m-%d", "%m/%d/%Y", "%d/%m/%Y", "%Y/%m/%d"):
         try:
             return datetime.strptime(date, fmt).strftime("%A")
@@ -138,10 +148,14 @@ _rate_limiter = InMemoryRateLimiter(
 )
 
 # Tool-calling LLM drives the research loop
-llm = ChatAnthropic(model="claude-sonnet-4-6", temperature=0, rate_limiter=_rate_limiter).bind_tools(tools)
+llm = ChatAnthropic(
+    model="claude-sonnet-4-6", temperature=0, rate_limiter=_rate_limiter
+).bind_tools(tools)
 
 # Structured output LLM produces the final answer — guaranteed typed response
-structured_llm = ChatAnthropic(model="claude-sonnet-4-6", temperature=0, rate_limiter=_rate_limiter).with_structured_output(OwnerOutput)
+structured_llm = ChatAnthropic(
+    model="claude-sonnet-4-6", temperature=0, rate_limiter=_rate_limiter
+).with_structured_output(OwnerOutput)
 
 SYSTEM_PROMPT = """You are a financial transaction attribution assistant. Your job is to determine who a payment should be attributed to.
 
@@ -189,6 +203,7 @@ When past rows are mixed or absent, reason from the merchant type and context.""
 # Graph nodes
 # ---------------------------------------------------------------------------
 
+
 def analyse_row(state: AgentState) -> dict[str, Any]:
     return {"messages": [llm.invoke(state.messages)]}
 
@@ -199,7 +214,9 @@ def format_response(state: AgentState) -> dict[str, Any]:
     produce a guaranteed typed OwnerOutput — no regex parsing needed.
     """
     messages = list(state.messages) + [
-        HumanMessage(content="Based on your research above, provide your final attribution.")
+        HumanMessage(
+            content="Based on your research above, provide your final attribution."
+        )
     ]
     result = structured_llm.invoke(messages)
     return {"result": result}
@@ -211,6 +228,7 @@ tool_node = ToolNode(tools)
 # ---------------------------------------------------------------------------
 # Build graph
 # ---------------------------------------------------------------------------
+
 
 def build_graph() -> Any:
     graph = StateGraph(AgentState)
@@ -239,6 +257,7 @@ classifier_graph = build_graph()
 # Public interface
 # ---------------------------------------------------------------------------
 
+
 @retry(
     retry=retry_if_exception_type(anthropic.RateLimitError),
     wait=wait_exponential_jitter(initial=2, max=60),
@@ -251,16 +270,18 @@ async def _invoke_with_retry(initial_state: AgentState) -> dict:
 
 async def classify_row(row: PaymentRow, row_index: int) -> ClassificationResult:
     """Run the agent on a single payment row and return a ClassificationResult."""
-    user_message = HumanMessage(content=(
-        f"Attribute this transaction to the correct owner:\n"
-        f"- Date: {row.Date}\n"
-        f"- Description: {row.Description}\n"
-        f"- Statement name: {row.Appears_On_Your_Statement_As}\n"
-        f"- Amount: {row.Amount}\n"
-        f"- Address: {row.Address}, {row.City_State} {row.Zip_Code}, {row.Country}\n"
-        f"- Category: {row.Category}\n"
-        f"- Card_Member: {row.Card_Member}"
-    ))
+    user_message = HumanMessage(
+        content=(
+            f"Attribute this transaction to the correct owner:\n"
+            f"- Date: {row.Date}\n"
+            f"- Description: {row.Description}\n"
+            f"- Statement name: {row.Appears_On_Your_Statement_As}\n"
+            f"- Amount: {row.Amount}\n"
+            f"- Address: {row.Address}, {row.City_State} {row.Zip_Code}, {row.Country}\n"
+            f"- Category: {row.Category}\n"
+            f"- Card_Member: {row.Card_Member}"
+        )
+    )
 
     initial_state = AgentState(
         messages=[SystemMessage(content=SYSTEM_PROMPT), user_message],

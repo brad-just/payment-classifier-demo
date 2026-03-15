@@ -35,7 +35,10 @@ async def close_pool() -> None:
 # Query helpers
 # ---------------------------------------------------------------------------
 
-async def fetch_by_description(description: str, limit: int = 10) -> list[dict[str, Any]]:
+
+async def fetch_by_description(
+    description: str, limit: int = 10
+) -> list[dict[str, Any]]:
     """
     Return past rows whose Description is similar to the supplied value.
     Uses ILIKE for a case-insensitive substring match.
@@ -58,7 +61,9 @@ async def fetch_by_description(description: str, limit: int = 10) -> list[dict[s
     return [dict(r) for r in rows]
 
 
-async def fetch_by_statement_name(statement_name: str, limit: int = 10) -> list[dict[str, Any]]:
+async def fetch_by_statement_name(
+    statement_name: str, limit: int = 10
+) -> list[dict[str, Any]]:
     """
     Return past rows whose Appears_On_Your_Statement_As is similar to
     the supplied value.

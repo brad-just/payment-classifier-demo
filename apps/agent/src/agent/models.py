@@ -27,7 +27,7 @@ class ClassificationResult(BaseModel):
     row_index: int
     original_category: str
     suggested_category: str  # "Alex" | "Sam" | "Shared"
-    confidence: str          # "high" | "medium" | "low"
+    confidence: str  # "high" | "medium" | "low"
     reasoning: str
 
 

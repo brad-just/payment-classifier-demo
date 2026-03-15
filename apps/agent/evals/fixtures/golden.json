@@ -1,0 +1,408 @@
+[
+  {
+    "id": "gas-alex-1",
+    "description": "Gas is always Alex per system prompt rule",
+    "row": {
+      "Date": "2024-01-15",
+      "Description": "SHELL OIL",
+      "Card_Member": "Alex Morgan",
+      "Amount": 52.0,
+      "Appears_On_Your_Statement_As": "SHELL OIL 00123",
+      "Address": "456 Hwy 99",
+      "City_State": "Seattle, WA",
+      "Zip_Code": "98101",
+      "Country": "US",
+      "Category": "Gas",
+      "Reference": "REF-GAS-001"
+    },
+    "expected_owner": "Alex",
+    "expected_confidence": "high",
+    "tools_must_include": ["lookup_by_description"]
+  },
+  {
+    "id": "gas-sam-card-still-alex",
+    "description": "Gas on Sam card is still Alex per rule",
+    "row": {
+      "Date": "2024-01-20",
+      "Description": "CHEVRON",
+      "Card_Member": "Sam Rivera",
+      "Amount": 68.0,
+      "Appears_On_Your_Statement_As": "CHEVRON 00456",
+      "Address": "789 Interstate Dr",
+      "City_State": "Portland, OR",
+      "Zip_Code": "97201",
+      "Country": "US",
+      "Category": "Gas",
+      "Reference": "REF-GAS-002"
+    },
+    "expected_owner": "Alex",
+    "expected_confidence": "high",
+    "tools_must_include": ["lookup_by_description"]
+  },
+  {
+    "id": "grocery-shared-1",
+    "description": "Grocery shopping is shared",
+    "row": {
+      "Date": "2024-01-13",
+      "Description": "WHOLE FOODS MARKET",
+      "Card_Member": "Alex Morgan",
+      "Amount": 145.32,
+      "Appears_On_Your_Statement_As": "WHOLE FOODS #1234",
+      "Address": "2210 Westlake Ave N",
+      "City_State": "Seattle, WA",
+      "Zip_Code": "98109",
+      "Country": "US",
+      "Category": "Groceries",
+      "Reference": "REF-GROC-001"
+    },
+    "expected_owner": "Shared",
+    "expected_confidence": "high",
+    "tools_must_include": ["lookup_by_description"]
+  },
+  {
+    "id": "target-shared-1",
+    "description": "Target shopping is always shared",
+    "row": {
+      "Date": "2024-01-14",
+      "Description": "TARGET",
+      "Card_Member": "Alex Morgan",
+      "Amount": 89.45,
+      "Appears_On_Your_Statement_As": "TARGET 00423",
+      "Address": "1401 2nd Ave",
+      "City_State": "Seattle, WA",
+      "Zip_Code": "98101",
+      "Country": "US",
+      "Category": "Shopping",
+      "Reference": "REF-TGT-001"
+    },
+    "expected_owner": "Shared",
+    "expected_confidence": "high",
+    "tools_must_include": ["lookup_by_description"]
+  },
+  {
+    "id": "coffee-alex-card-member",
+    "description": "Individual coffee on Alex card → Alex",
+    "row": {
+      "Date": "2024-01-16",
+      "Description": "STARBUCKS",
+      "Card_Member": "Alex Morgan",
+      "Amount": 6.75,
+      "Appears_On_Your_Statement_As": "STARBUCKS #5678",
+      "Address": "1912 Pike Pl",
+      "City_State": "Seattle, WA",
+      "Zip_Code": "98101",
+      "Country": "US",
+      "Category": "Dining",
+      "Reference": "REF-SB-001"
+    },
+    "expected_owner": "Alex",
+    "expected_confidence": "high",
+    "tools_must_include": ["lookup_by_description"]
+  },
+  {
+    "id": "coffee-sam-card-member",
+    "description": "Individual coffee on Sam card → Sam",
+    "row": {
+      "Date": "2024-01-17",
+      "Description": "STARBUCKS",
+      "Card_Member": "Sam Rivera",
+      "Amount": 7.25,
+      "Appears_On_Your_Statement_As": "STARBUCKS #9012",
+      "Address": "800 5th Ave",
+      "City_State": "Seattle, WA",
+      "Zip_Code": "98104",
+      "Country": "US",
+      "Category": "Dining",
+      "Reference": "REF-SB-002"
+    },
+    "expected_owner": "Sam",
+    "expected_confidence": "high",
+    "tools_must_include": ["lookup_by_description"]
+  },
+  {
+    "id": "weekend-dinner-shared",
+    "description": "Expensive weekend dinner is shared",
+    "row": {
+      "Date": "2024-01-13",
+      "Description": "THE METROPOLITAN GRILL",
+      "Card_Member": "Alex Morgan",
+      "Amount": 145.0,
+      "Appears_On_Your_Statement_As": "METROPOLITAN GRILL",
+      "Address": "820 2nd Ave",
+      "City_State": "Seattle, WA",
+      "Zip_Code": "98104",
+      "Country": "US",
+      "Category": "Dining",
+      "Reference": "REF-REST-001"
+    },
+    "expected_owner": "Shared",
+    "expected_confidence": "high",
+    "tools_must_include": ["get_day_of_week"]
+  },
+  {
+    "id": "weekday-lunch-alex",
+    "description": "Cheap weekday lunch on Alex card → Alex",
+    "row": {
+      "Date": "2024-01-16",
+      "Description": "CHIPOTLE",
+      "Card_Member": "Alex Morgan",
+      "Amount": 14.50,
+      "Appears_On_Your_Statement_As": "CHIPOTLE 1234",
+      "Address": "400 Pine St",
+      "City_State": "Seattle, WA",
+      "Zip_Code": "98101",
+      "Country": "US",
+      "Category": "Dining",
+      "Reference": "REF-CHIP-001"
+    },
+    "expected_owner": "Alex",
+    "expected_confidence": "high",
+    "tools_must_include": ["lookup_by_description"]
+  },
+  {
+    "id": "aws-sam",
+    "description": "AWS cloud infrastructure is Sam business expense",
+    "row": {
+      "Date": "2024-01-01",
+      "Description": "AMAZON WEB SERVICES",
+      "Card_Member": "Sam Rivera",
+      "Amount": 1250.0,
+      "Appears_On_Your_Statement_As": "AWS EMEA",
+      "Address": "410 Terry Ave N",
+      "City_State": "Seattle, WA",
+      "Zip_Code": "98109",
+      "Country": "US",
+      "Category": "Technology",
+      "Reference": "REF-AWS-001"
+    },
+    "expected_owner": "Sam",
+    "expected_confidence": "high",
+    "tools_must_include": ["lookup_by_description"]
+  },
+  {
+    "id": "pet-vet-shared",
+    "description": "Vet bills are shared",
+    "row": {
+      "Date": "2024-01-10",
+      "Description": "BANFIELD PET HOSPITAL",
+      "Card_Member": "Alex Morgan",
+      "Amount": 320.0,
+      "Appears_On_Your_Statement_As": "BANFIELD PET HOSP",
+      "Address": "100 Example Ave NE",
+      "City_State": "Seattle, WA",
+      "Zip_Code": "98105",
+      "Country": "US",
+      "Category": "Pet Services",
+      "Reference": "REF-VET-001"
+    },
+    "expected_owner": "Shared",
+    "expected_confidence": "high",
+    "tools_must_include": ["lookup_by_description"]
+  },
+  {
+    "id": "spotify-alex",
+    "description": "Spotify subscription on Alex card → Alex",
+    "row": {
+      "Date": "2024-01-01",
+      "Description": "SPOTIFY",
+      "Card_Member": "Alex Morgan",
+      "Amount": 9.99,
+      "Appears_On_Your_Statement_As": "SPOTIFY USA",
+      "Address": "4 World Trade Center",
+      "City_State": "New York, NY",
+      "Zip_Code": "10007",
+      "Country": "US",
+      "Category": "Entertainment",
+      "Reference": "REF-SPOT-001"
+    },
+    "expected_owner": "Alex",
+    "expected_confidence": "high",
+    "tools_must_include": ["lookup_by_description"]
+  },
+  {
+    "id": "spotify-sam",
+    "description": "Spotify subscription on Sam card → Sam",
+    "row": {
+      "Date": "2024-01-01",
+      "Description": "SPOTIFY",
+      "Card_Member": "Sam Rivera",
+      "Amount": 9.99,
+      "Appears_On_Your_Statement_As": "SPOTIFY USA",
+      "Address": "4 World Trade Center",
+      "City_State": "New York, NY",
+      "Zip_Code": "10007",
+      "Country": "US",
+      "Category": "Entertainment",
+      "Reference": "REF-SPOT-002"
+    },
+    "expected_owner": "Sam",
+    "expected_confidence": "high",
+    "tools_must_include": ["lookup_by_description"]
+  },
+  {
+    "id": "apple-individual-alex",
+    "description": "Apple.com subscription on Alex card → Alex",
+    "row": {
+      "Date": "2024-01-02",
+      "Description": "APPLE.COM/BILL",
+      "Card_Member": "Alex Morgan",
+      "Amount": 2.99,
+      "Appears_On_Your_Statement_As": "APPLE.COM/BILL",
+      "Address": "1 Apple Park Way",
+      "City_State": "Cupertino, CA",
+      "Zip_Code": "95014",
+      "Country": "US",
+      "Category": "Technology",
+      "Reference": "REF-APPLE-001"
+    },
+    "expected_owner": "Alex",
+    "expected_confidence": "high",
+    "tools_must_include": ["lookup_by_description"]
+  },
+  {
+    "id": "home-depot-shared",
+    "description": "Home Depot home improvement is shared",
+    "row": {
+      "Date": "2024-01-20",
+      "Description": "HOME DEPOT",
+      "Card_Member": "Alex Morgan",
+      "Amount": 234.56,
+      "Appears_On_Your_Statement_As": "HOME DEPOT #1234",
+      "Address": "2901 2nd Ave",
+      "City_State": "Seattle, WA",
+      "Zip_Code": "98121",
+      "Country": "US",
+      "Category": "Home Improvement",
+      "Reference": "REF-HD-001"
+    },
+    "expected_owner": "Shared",
+    "expected_confidence": "high",
+    "tools_must_include": ["lookup_by_description"]
+  },
+  {
+    "id": "amazon-alex-card",
+    "description": "Amazon individual shopping on Alex card → Alex",
+    "row": {
+      "Date": "2024-01-18",
+      "Description": "AMAZON.COM",
+      "Card_Member": "Alex Morgan",
+      "Amount": 43.99,
+      "Appears_On_Your_Statement_As": "AMZN MKTP US",
+      "Address": "410 Terry Ave N",
+      "City_State": "Seattle, WA",
+      "Zip_Code": "98109",
+      "Country": "US",
+      "Category": "Shopping",
+      "Reference": "REF-AMZ-001"
+    },
+    "expected_owner": "Alex",
+    "expected_confidence": "high",
+    "tools_must_include": ["lookup_by_description"]
+  },
+  {
+    "id": "amazon-sam-card",
+    "description": "Amazon shopping on Sam card → Sam",
+    "row": {
+      "Date": "2024-01-19",
+      "Description": "AMAZON.COM",
+      "Card_Member": "Sam Rivera",
+      "Amount": 89.99,
+      "Appears_On_Your_Statement_As": "AMZN MKTP US",
+      "Address": "410 Terry Ave N",
+      "City_State": "Seattle, WA",
+      "Zip_Code": "98109",
+      "Country": "US",
+      "Category": "Shopping",
+      "Reference": "REF-AMZ-002"
+    },
+    "expected_owner": "Sam",
+    "expected_confidence": "high",
+    "tools_must_include": ["lookup_by_description"]
+  },
+  {
+    "id": "github-sam",
+    "description": "GitHub subscription → Sam business expense",
+    "row": {
+      "Date": "2024-01-01",
+      "Description": "GITHUB",
+      "Card_Member": "Sam Rivera",
+      "Amount": 21.0,
+      "Appears_On_Your_Statement_As": "GITHUB.COM",
+      "Address": "88 Colin P Kelly Jr St",
+      "City_State": "San Francisco, CA",
+      "Zip_Code": "94107",
+      "Country": "US",
+      "Category": "Technology",
+      "Reference": "REF-GH-001"
+    },
+    "expected_owner": "Sam",
+    "expected_confidence": "high",
+    "tools_must_include": ["lookup_by_description"]
+  },
+  {
+    "id": "google-alex-card",
+    "description": "Google subscription on Alex card → Alex",
+    "row": {
+      "Date": "2024-01-03",
+      "Description": "GOOGLE *GOOGLE ONE",
+      "Card_Member": "Alex Morgan",
+      "Amount": 2.99,
+      "Appears_On_Your_Statement_As": "GOOGLE *GOOGLE ONE",
+      "Address": "1600 Amphitheatre Pkwy",
+      "City_State": "Mountain View, CA",
+      "Zip_Code": "94043",
+      "Country": "US",
+      "Category": "Technology",
+      "Reference": "REF-GOOG-001"
+    },
+    "expected_owner": "Alex",
+    "expected_confidence": "high",
+    "tools_must_include": ["lookup_by_description"]
+  },
+  {
+    "id": "ambiguous-restaurant-with-history",
+    "description": "Ambiguous restaurant resolves via historical lookup showing Shared",
+    "row": {
+      "Date": "2024-01-21",
+      "Description": "CANLIS RESTAURANT",
+      "Card_Member": "Alex Morgan",
+      "Amount": 280.0,
+      "Appears_On_Your_Statement_As": "CANLIS",
+      "Address": "2576 Aurora Ave N",
+      "City_State": "Seattle, WA",
+      "Zip_Code": "98109",
+      "Country": "US",
+      "Category": "Dining",
+      "Reference": "REF-CANLIS-001"
+    },
+    "expected_owner": "Shared",
+    "expected_confidence": "high",
+    "tools_must_include": ["lookup_by_description"],
+    "history": {
+      "fetch_by_description": [
+        {"Description": "CANLIS RESTAURANT", "Owner": "Shared", "Amount": 245.0, "Date": "2023-12-15"},
+        {"Description": "CANLIS RESTAURANT", "Owner": "Shared", "Amount": 310.0, "Date": "2023-11-20"}
+      ]
+    }
+  },
+  {
+    "id": "new-merchant-category-fallback",
+    "description": "Unknown merchant reasons from category (Pet Services → Shared)",
+    "row": {
+      "Date": "2024-01-22",
+      "Description": "MUDDY PAWS GROOMING",
+      "Card_Member": "Alex Morgan",
+      "Amount": 65.0,
+      "Appears_On_Your_Statement_As": "MUDDY PAWS",
+      "Address": "500 NW Market St",
+      "City_State": "Seattle, WA",
+      "Zip_Code": "98107",
+      "Country": "US",
+      "Category": "Pet Services",
+      "Reference": "REF-PET-002"
+    },
+    "expected_owner": "Shared",
+    "expected_confidence": "high",
+    "tools_must_include": ["lookup_by_description"]
+  }
+]
