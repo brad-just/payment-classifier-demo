@@ -1,0 +1,126 @@
+"""
+Postgres connection pool and query helpers used by the agent tools.
+
+The pool is initialised lazily on first use and reused across requests.
+Set DATABASE_URL in .env, e.g.:
+  DATABASE_URL=postgresql://user:password@localhost:5432/payments
+"""
+
+import os
+from typing import Any
+
+import asyncpg
+
+_pool: asyncpg.Pool | None = None
+
+
+async def get_pool() -> asyncpg.Pool:
+    global _pool
+    if _pool is None:
+        url = os.environ.get("DATABASE_URL")
+        if not url:
+            raise RuntimeError("DATABASE_URL environment variable is not set.")
+        _pool = await asyncpg.create_pool(url)
+    return _pool
+
+
+async def close_pool() -> None:
+    global _pool
+    if _pool is not None:
+        await _pool.close()
+        _pool = None
+
+
+# ---------------------------------------------------------------------------
+# Query helpers
+# ---------------------------------------------------------------------------
+
+async def fetch_by_description(description: str, limit: int = 10) -> list[dict[str, Any]]:
+    """
+    Return past rows whose Description is similar to the supplied value.
+    Uses ILIKE for a case-insensitive substring match.
+    """
+    pool = await get_pool()
+    rows = await pool.fetch(
+        """
+        SELECT "Description", "Appears_On_Your_Statement_As", "Address",
+               "City_State", "Category", "Owner", COUNT(*) AS occurrences
+        FROM   payments
+        WHERE  "Description" ILIKE $1
+        GROUP  BY "Description", "Appears_On_Your_Statement_As", "Address",
+                  "City_State", "Category", "Owner"
+        ORDER  BY occurrences DESC
+        LIMIT  $2
+        """,
+        f"%{description}%",
+        limit,
+    )
+    return [dict(r) for r in rows]
+
+
+async def fetch_by_statement_name(statement_name: str, limit: int = 10) -> list[dict[str, Any]]:
+    """
+    Return past rows whose Appears_On_Your_Statement_As is similar to
+    the supplied value.
+    """
+    pool = await get_pool()
+    rows = await pool.fetch(
+        """
+        SELECT "Description", "Appears_On_Your_Statement_As", "Address",
+               "City_State", "Category", "Owner", COUNT(*) AS occurrences
+        FROM   payments
+        WHERE  "Appears_On_Your_Statement_As" ILIKE $1
+        GROUP  BY "Description", "Appears_On_Your_Statement_As", "Address",
+                  "City_State", "Category", "Owner"
+        ORDER  BY occurrences DESC
+        LIMIT  $2
+        """,
+        f"%{statement_name}%",
+        limit,
+    )
+    return [dict(r) for r in rows]
+
+
+async def fetch_by_address(address: str, limit: int = 10) -> list[dict[str, Any]]:
+    """
+    Return past rows whose Address is similar to the supplied value.
+    """
+    pool = await get_pool()
+    rows = await pool.fetch(
+        """
+        SELECT "Description", "Appears_On_Your_Statement_As", "Address",
+               "City_State", "Category", "Owner", COUNT(*) AS occurrences
+        FROM   payments
+        WHERE  "Address" ILIKE $1
+        GROUP  BY "Description", "Appears_On_Your_Statement_As", "Address",
+                  "City_State", "Category", "Owner"
+        ORDER  BY occurrences DESC
+        LIMIT  $2
+        """,
+        f"%{address}%",
+        limit,
+    )
+    return [dict(r) for r in rows]
+
+
+async def explore_by_category(category: str, limit: int = 20) -> list[dict[str, Any]]:
+    """
+    Return a summary of Owner distribution for a given Category.
+    Useful for understanding broad ownership patterns (e.g. all 'Travel' rows).
+    """
+    pool = await get_pool()
+    rows = await pool.fetch(
+        """
+        SELECT "Owner",
+               COUNT(*) AS occurrences,
+               ROUND(AVG("Amount")::numeric, 2) AS avg_amount
+        FROM   payments
+        WHERE  "Category" ILIKE $1
+        GROUP  BY "Owner"
+        ORDER  BY occurrences DESC
+        LIMIT  $2
+        """,
+        f"%{category}%",
+        limit,
+    )
+    return [dict(r) for r in rows]

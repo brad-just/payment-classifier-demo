@@ -1,0 +1,23 @@
+# Secrets
+.env
+
+# Python
+apps/agent/.venv/
+apps/agent/__pycache__/
+apps/agent/src/**/__pycache__/
+*.pyc
+*.pyo
+
+# Node
+node_modules/
+apps/web/node_modules/
+
+# Build output
+apps/web/dist/
+
+# macOS
+.DS_Store
+
+# IDEs
+.vscode/
+.idea/
