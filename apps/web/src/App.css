@@ -487,6 +487,12 @@ tr:hover .owner-edit-btn {
   margin-top: 8px;
   margin-bottom: 32px;
 
+  .settlement-total-row td {
+    border-top: 2px solid var(--border);
+    background: var(--code-bg);
+    color: var(--text-h);
+  }
+
   h3 {
     font-size: 16px;
     font-weight: 600;

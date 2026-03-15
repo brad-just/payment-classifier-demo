@@ -13,6 +13,7 @@ const REQUIRED_FIELDS = [
   'City_State',
   'Zip_Code',
   'Country',
+  'Reference',
   'Category',
 ]
 
@@ -143,9 +144,9 @@ function buildReport(tableData, owners) {
   tableData.rows.forEach((row, i) => {
     const owner = owners[i]?.owner
     if (!OWNERS.includes(owner)) return
-    if (row.Description?.trim().toUpperCase() === 'MOBILE PAYMENT - THANK YOU') return
+    if (row.Description?.trim().toUpperCase() === 'MOBILE PAYMENT - THANK YOU') return // Payments should not be included in the total
     const amount = Number(row.Amount)
-    if (isNaN(amount) || amount < 0) return
+    if (isNaN(amount)) return // Allowing negatives. Credits should be subtracted included in the total
     totals[owner].total += amount
     totals[owner].rows.push(row)
   })
@@ -233,6 +234,12 @@ function Report({ tableData, owners }) {
     settlement.forEach(({ owner, income, pct: p, owes }) => {
       s2.push([owner, income, p, owes])
     })
+    s2.push([
+      'Total',
+      settlement.reduce((sum, r) => sum + r.income, 0),
+      settlement.reduce((sum, r) => sum + r.pct, 0),
+      settlement.reduce((sum, r) => sum + r.owes, 0),
+    ])
 
     const sheet2 = XLSX.utils.aoa_to_sheet(s2)
 
@@ -242,8 +249,8 @@ function Report({ tableData, owners }) {
       const addr = XLSX.utils.encode_cell({ r, c: 1 })
       if (sheet2[addr]?.t === 'n') sheet2[addr].z = '"$"#,##0.00'
     })
-    // Settlement table: rows 6–7 (header at row 5, data at 6–7), cols 1=Income, 2=Pct, 3=Owes
-    ;[6, 7].forEach((r) => {
+    // Settlement table: rows 6–8 (header at row 5, data at 6–7, total at 8), cols 1=Income, 2=Pct, 3=Owes
+    ;[6, 7, 8].forEach((r) => {
       const currency = [1, 3]
       currency.forEach((c) => {
         const addr = XLSX.utils.encode_cell({ r, c })
@@ -327,6 +334,12 @@ function Report({ tableData, owners }) {
                   <td><strong>{fmt(owes)}</strong></td>
                 </tr>
               ))}
+              <tr className="settlement-total-row">
+                <td><strong>Total</strong></td>
+                <td><strong>{fmt(settlement.reduce((s, r) => s + r.income, 0))}</strong></td>
+                <td><strong>{pct(settlement.reduce((s, r) => s + r.pct, 0))}</strong></td>
+                <td><strong>{fmt(settlement.reduce((s, r) => s + r.owes, 0))}</strong></td>
+              </tr>
             </tbody>
           </table>
         </div>

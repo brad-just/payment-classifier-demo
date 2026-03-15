@@ -5,6 +5,7 @@ classify_row and insert_payments are mocked so no LLM or database
 calls are made. Uses httpx.AsyncClient with the ASGI transport.
 """
 
+import asyncio
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -115,6 +116,52 @@ class TestClassifyEndpoint:
     async def test_invalid_body_returns_422(self, client):
         response = await client.post("/classify", json={"rows": [{"Amount": "not-a-number"}]})
         assert response.status_code == 422
+
+    async def test_semaphore_caps_concurrency_at_five(self, client):
+        concurrent = 0
+        peak = 0
+
+        async def slow_classify(row, index):
+            nonlocal concurrent, peak
+            concurrent += 1
+            peak = max(peak, concurrent)
+            await asyncio.sleep(0.02)
+            concurrent -= 1
+            return make_result(row_index=index)
+
+        with patch("agent.main.classify_row", new=slow_classify):
+            response = await client.post("/classify", json={"rows": [SAMPLE_ROW] * 10})
+
+        assert response.status_code == 200
+        assert len(response.json()) == 10
+        assert peak <= 5
+
+    async def test_retries_on_rate_limit_and_succeeds(self, client):
+        import anthropic
+        import httpx
+
+        call_count = 0
+        mock_http_response = httpx.Response(
+            429, request=httpx.Request("POST", "https://api.anthropic.com")
+        )
+
+        async def flaky_invoke(state, config):
+            nonlocal call_count
+            call_count += 1
+            if call_count < 3:
+                raise anthropic.RateLimitError(
+                    "rate limited", response=mock_http_response, body={}
+                )
+            from agent.agent import OwnerOutput
+            return {"result": OwnerOutput(owner="Alex", confidence="high", reasoning="retried ok")}
+
+        with patch("asyncio.sleep", new=AsyncMock()):  # skip tenacity backoff waits
+            with patch("agent.agent.classifier_graph.ainvoke", new=flaky_invoke):
+                response = await client.post("/classify", json={"rows": [SAMPLE_ROW]})
+
+        assert response.status_code == 200
+        assert response.json()[0]["suggested_category"] == "Alex"
+        assert call_count == 3
 
 
 # ---------------------------------------------------------------------------

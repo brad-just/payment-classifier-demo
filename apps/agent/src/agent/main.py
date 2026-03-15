@@ -13,6 +13,8 @@ from .models import ClassificationResult, ClassifyRequest, InsertRequest, Insert
 
 load_dotenv()
 
+_semaphore = asyncio.Semaphore(5)  # cap concurrent Claude API calls to avoid rate limits
+
 _endpoint = os.getenv("PHOENIX_COLLECTOR_ENDPOINT", "http://localhost:4317")
 tracer_provider = register(project_name="payment-classifier", endpoint=_endpoint)
 LangChainInstrumentor().instrument(tracer_provider=tracer_provider)
@@ -47,12 +49,17 @@ async def health():
 async def classify(request: ClassifyRequest):
     """
     Classify all rows concurrently and return the full list of results.
+    At most 5 rows are classified simultaneously to stay within API rate limits.
     """
     if not request.rows:
         raise HTTPException(status_code=400, detail="No rows provided.")
 
+    async def _limited_classify(row, index):
+        async with _semaphore:
+            return await classify_row(row, index)
+
     results = await asyncio.gather(
-        *[classify_row(row, index) for index, row in enumerate(request.rows)],
+        *[_limited_classify(row, index) for index, row in enumerate(request.rows)],
         return_exceptions=True,
     )
 

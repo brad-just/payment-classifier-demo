@@ -11,7 +11,9 @@ Graph shape:
 
 from typing import Annotated, Any, Literal
 
+import anthropic
 from langgraph.errors import GraphRecursionError  # type: ignore[import-untyped]
+from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential_jitter
 
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -226,6 +228,16 @@ classifier_graph = build_graph()
 # Public interface
 # ---------------------------------------------------------------------------
 
+@retry(
+    retry=retry_if_exception_type(anthropic.RateLimitError),
+    wait=wait_exponential_jitter(initial=2, max=60),
+    stop=stop_after_attempt(4),
+    reraise=True,
+)
+async def _invoke_with_retry(initial_state: AgentState) -> dict:
+    return await classifier_graph.ainvoke(initial_state, config={"recursion_limit": 10})
+
+
 async def classify_row(row: PaymentRow, row_index: int) -> ClassificationResult:
     """Run the agent on a single payment row and return a ClassificationResult."""
     user_message = HumanMessage(content=(
@@ -246,9 +258,7 @@ async def classify_row(row: PaymentRow, row_index: int) -> ClassificationResult:
     )
 
     try:
-        final_state = await classifier_graph.ainvoke(
-            initial_state, config={"recursion_limit": 10}
-        )
+        final_state = await _invoke_with_retry(initial_state)
     except GraphRecursionError:
         return ClassificationResult(
             row_index=row_index,
