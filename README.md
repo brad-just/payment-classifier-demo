@@ -154,11 +154,25 @@ Hooks run only for the files that are staged:
 | `web: vitest` | `apps/web/**` | 97 tests, ~1s |
 | `web: npm audit` | `apps/web/package*.json` | Dependency CVE scan |
 
+### Running hooks without committing
+
+```bash
+pre-commit run --all-files          # run every hook against every file
+pre-commit run                      # run only against currently staged files
+pre-commit run pytest-agent         # run a single hook by ID
+pre-commit run --files apps/agent/src/agent/main.py   # run against a specific file
+```
+
 To skip hooks for a work-in-progress commit:
 
 ```bash
 git commit --no-verify -m "wip"
 ```
+
+> **Note:** If `pre-commit` isn't on your PATH after installing, either use the full path (`~/.local/bin/pre-commit run --all-files`) or add `$HOME/.local/bin` to your shell permanently:
+> ```bash
+> echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
+> ```
 
 ---
 
