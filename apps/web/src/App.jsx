@@ -1,190 +1,73 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
-import Papa from 'papaparse'
 import * as XLSX from 'xlsx'
 import './App.css'
+import {
+  OWNERS,
+  STORAGE_KEY,
+  buildReport,
+  computeSettlement,
+  fetchWithRetry,
+  fmt,
+  loadSession,
+  normalizeData,
+  parseFile,
+  pct,
+  saveSession,
+  validateData,
+} from './utils.js'
 
-const REQUIRED_FIELDS = [
-  'Date',
-  'Description',
-  'Card_Member',
-  'Amount',
-  'Appears_On_Your_Statement_As',
-  'Address',
-  'City_State',
-  'Zip_Code',
-  'Country',
-  'Reference',
-  'Category',
-]
 
-const STRING_FIELDS = new Set([
-  'Description',
-  'Card_Member',
-  'Account_Number',
-  'Extended_Details',
-  'Appears_On_Your_Statement_As',
-  'Address',
-  'City_State',
-  'Zip_Code',
-  'Country',
-  'Reference',
-  'Category',
-])
-
-function isValidDate(value) {
-  if (value === null || value === undefined || value === '') return false
-  if (value instanceof Date) return !isNaN(value.getTime())
-  const d = new Date(value)
-  return !isNaN(d.getTime())
-}
-
-function isValidAmount(value) {
-  if (value === null || value === undefined || value === '') return false
-  return !isNaN(Number(value))
-}
-
-function validateData({ headers, rows }) {
-  const errors = []
-
-  const missing = REQUIRED_FIELDS.filter((f) => !headers.includes(f))
-  if (missing.length > 0) {
-    errors.push(`Missing required column(s): ${missing.join(', ')}`)
-    return errors
+export function OwnerBadge({ entry }) {
+  if (entry.status === 'pending') {
+    return <span className="owner-spinner" aria-label="Classifying…" />
   }
-
-  const rowErrors = []
-  rows.forEach((row, i) => {
-    const rowNum = i + 2
-    if (!isValidDate(row['Date'])) {
-      rowErrors.push(`Row ${rowNum}: "Date" is not a valid date (got "${row['Date']}")`)
-    }
-    if (!isValidAmount(row['Amount'])) {
-      rowErrors.push(`Row ${rowNum}: "Amount" is not a valid number (got "${row['Amount']}")`)
-    }
-    for (const field of STRING_FIELDS) {
-      const val = row[field]
-      if (val !== undefined && val !== null && typeof val !== 'string' && typeof val !== 'number') {
-        rowErrors.push(`Row ${rowNum}: "${field}" has an unexpected type`)
-      }
-    }
-  })
-
-  errors.push(...rowErrors.slice(0, 10))
-  if (rowErrors.length > 10) {
-    errors.push(`...and ${rowErrors.length - 10} more row error(s)`)
+  if (entry.status === 'error') {
+    return <span className="owner-badge owner-error" title={entry.error}>Error</span>
   }
-
-  return errors
-}
-
-function normalizeKey(key) {
-  return key.replace(/[\s/]+/g, '_')
-}
-
-function normalizeData({ headers, rows }) {
-  const normalizedHeaders = headers.map(normalizeKey)
-  const normalizedRows = rows.map((row) =>
-    Object.fromEntries(Object.entries(row).map(([k, v]) => [normalizeKey(k), v]))
+  const owner = entry.owner
+  return (
+    <span
+      className={`owner-badge owner-${owner.toLowerCase()}`}
+      title={`${entry.confidence} confidence — ${entry.reasoning}`}
+    >
+      {owner}
+    </span>
   )
-  return { headers: normalizedHeaders, rows: normalizedRows }
 }
 
-function parseFile(file) {
-  return new Promise((resolve, reject) => {
-    const ext = file.name.split('.').pop().toLowerCase()
+export function RowErrorPanel({ owners, tableData }) {
+  const [open, setOpen] = useState(false)
+  const rowErrors = owners
+    .map((o, i) => o.status === 'error' ? { index: i, error: o.error } : null)
+    .filter(Boolean)
 
-    if (ext === 'csv') {
-      Papa.parse(file, {
-        header: true,
-        skipEmptyLines: true,
-        complete: (result) => resolve({ headers: result.meta.fields, rows: result.data }),
-        error: reject,
-      })
-    } else if (ext === 'xlsx' || ext === 'xls') {
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        const workbook = XLSX.read(e.target.result, { type: 'array' })
-        const sheet = workbook.Sheets[workbook.SheetNames[0]]
-        const data = XLSX.utils.sheet_to_json(sheet, { defval: '' })
-        const headers = data.length > 0 ? Object.keys(data[0]) : []
-        resolve({ headers, rows: data })
-      }
-      reader.onerror = reject
-      reader.readAsArrayBuffer(file)
-    } else {
-      reject(new Error('Unsupported file type. Please upload a .csv, .xlsx, or .xls file.'))
-    }
-  })
+  if (rowErrors.length === 0) return null
+
+  return (
+    <div className="row-error-panel">
+      <button className="row-error-toggle" onClick={() => setOpen((v) => !v)}>
+        <span className="row-error-count">{rowErrors.length} row{rowErrors.length > 1 ? 's' : ''} failed to classify</span>
+        <span className="row-error-chevron">{open ? '▲' : '▼'}</span>
+      </button>
+      {open && (
+        <ul className="row-error-list">
+          {rowErrors.map(({ index, error }) => (
+            <li key={index}>
+              <span className="row-error-label">Row {index + 2}</span>
+              {tableData?.rows[index]?.Description && (
+                <span className="row-error-desc">{tableData.rows[index].Description}</span>
+              )}
+              <span className="row-error-msg">{error ?? 'Unknown error'}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
 }
 
-async function fetchWithRetry(url, options, maxRetries = 2) {
-  let lastError
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    try {
-      const response = await fetch(url, options)
-      if (!response.ok) throw new Error(`Server error: ${response.status}`)
-      return response
-    } catch (err) {
-      if (err.name === 'AbortError') throw err
-      lastError = err
-      if (attempt < maxRetries) await new Promise((r) => setTimeout(r, 500 * (attempt + 1)))
-    }
-  }
-  throw lastError
-}
-
-
-const OWNERS = ['Alex', 'Sam', 'Shared']
-
-function buildReport(tableData, owners) {
-  if (!tableData) return null
-
-  const totals = Object.fromEntries(OWNERS.map((o) => [o, { total: 0, rows: [] }]))
-
-  tableData.rows.forEach((row, i) => {
-    const owner = owners[i]?.owner
-    if (!OWNERS.includes(owner)) return
-    if (row.Description?.trim().toUpperCase() === 'MOBILE PAYMENT - THANK YOU') return // Payments should not be included in the total
-    const amount = Number(row.Amount)
-    if (isNaN(amount)) return // Allowing negatives. Credits should be subtracted included in the total
-    totals[owner].total += amount
-    totals[owner].rows.push(row)
-  })
-
-  const personal = totals['Alex'].total + totals['Sam'].total
-  const shared = totals['Shared'].total
-
-  const settlement = ['Alex', 'Sam'].map((owner) => {
-    const income = totals[owner].total
-    const pct = personal > 0 ? income / personal : 0
-    const owes = income + pct * shared
-    return { owner, income, pct, owes }
-  })
-
-  return { ...totals, settlement }
-}
-
-const fmt = (n) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
-const pct = (n) => (n * 100).toFixed(2) + '%'
-
-function computeSettlement(report, incomeOverrides) {
-  if (!report) return []
-  const alex = incomeOverrides['Alex'] ?? report['Alex'].total
-  const sam = incomeOverrides['Sam'] ?? report['Sam'].total
-  const shared = report['Shared'].total
-  const personal = alex + sam
-  return ['Alex', 'Sam'].map((owner) => {
-    const income = owner === 'Alex' ? alex : sam
-    const p = personal > 0 ? income / personal : 0
-    const classifierSpend = report[owner].total
-    const owes = classifierSpend + p * shared
-    return { owner, income, pct: p, owes }
-  })
-}
-
-function Report({ tableData, owners }) {
+export function Report({ tableData, owners }) {
   const [incomeOverrides, setIncomeOverrides] = useState({ Alex: 12625, Sam: 11508 })
-
   const [editingIncome, setEditingIncome] = useState(null)
   const [incomeInputVal, setIncomeInputVal] = useState('')
 
@@ -387,80 +270,6 @@ function Report({ tableData, owners }) {
       </div>
     </div>
   )
-}
-
-function RowErrorPanel({ owners, tableData }) {
-  const [open, setOpen] = useState(false)
-  const rowErrors = owners
-    .map((o, i) => o.status === 'error' ? { index: i, error: o.error } : null)
-    .filter(Boolean)
-
-  if (rowErrors.length === 0) return null
-
-  return (
-    <div className="row-error-panel">
-      <button className="row-error-toggle" onClick={() => setOpen((v) => !v)}>
-        <span className="row-error-count">{rowErrors.length} row{rowErrors.length > 1 ? 's' : ''} failed to classify</span>
-        <span className="row-error-chevron">{open ? '▲' : '▼'}</span>
-      </button>
-      {open && (
-        <ul className="row-error-list">
-          {rowErrors.map(({ index, error }) => (
-            <li key={index}>
-              <span className="row-error-label">Row {index + 2}</span>
-              {tableData?.rows[index]?.Description && (
-                <span className="row-error-desc">{tableData.rows[index].Description}</span>
-              )}
-              <span className="row-error-msg">{error ?? 'Unknown error'}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
-}
-
-function OwnerBadge({ entry }) {
-  if (entry.status === 'pending') {
-    return <span className="owner-spinner" aria-label="Classifying…" />
-  }
-  if (entry.status === 'error') {
-    return <span className="owner-badge owner-error" title={entry.error}>Error</span>
-  }
-  const owner = entry.owner
-  return (
-    <span
-      className={`owner-badge owner-${owner.toLowerCase()}`}
-      title={`${entry.confidence} confidence — ${entry.reasoning}`}
-    >
-      {owner}
-    </span>
-  )
-}
-
-const STORAGE_KEY = 'payment-classifier-session'
-
-function loadSession() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return null
-    const { fileName, tableData, owners } = JSON.parse(raw)
-    // Any owner that was mid-flight when the page closed can't be resumed
-    const restoredOwners = owners.map((o) =>
-      o.status === 'pending' ? { status: 'error', error: 'Classification interrupted — re-upload to retry.' } : o
-    )
-    return { fileName, tableData, owners: restoredOwners }
-  } catch {
-    return null
-  }
-}
-
-function saveSession(fileName, tableData, owners) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ fileName, tableData, owners }))
-  } catch {
-    // Storage quota exceeded — silently ignore
-  }
 }
 
 export default function App() {

@@ -17,6 +17,7 @@ from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_ex
 
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.rate_limiters import InMemoryRateLimiter
 from langchain_core.tools import tool
 from langgraph.graph import StateGraph, END
 from langgraph.graph.message import add_messages
@@ -126,11 +127,21 @@ tools = [
 # LLMs
 # ---------------------------------------------------------------------------
 
+# Shared rate limiter — throttles all LLM calls to stay within the 30k TPM budget.
+# Each call consumes ~1,500 input tokens on average (system prompt + growing history
+# + tool results), so 0.25 req/s ≈ 15 calls/min ≈ 22,500 tokens/min.
+# The limiter waits *before* each call, so the graph never restarts mid-execution.
+_rate_limiter = InMemoryRateLimiter(
+    requests_per_second=0.25,
+    check_every_n_seconds=0.1,
+    max_bucket_size=3,
+)
+
 # Tool-calling LLM drives the research loop
-llm = ChatAnthropic(model="claude-sonnet-4-6", temperature=0).bind_tools(tools)
+llm = ChatAnthropic(model="claude-sonnet-4-6", temperature=0, rate_limiter=_rate_limiter).bind_tools(tools)
 
 # Structured output LLM produces the final answer — guaranteed typed response
-structured_llm = ChatAnthropic(model="claude-sonnet-4-6", temperature=0).with_structured_output(OwnerOutput)
+structured_llm = ChatAnthropic(model="claude-sonnet-4-6", temperature=0, rate_limiter=_rate_limiter).with_structured_output(OwnerOutput)
 
 SYSTEM_PROMPT = """You are a financial transaction attribution assistant. Your job is to determine who a payment should be attributed to.
 
