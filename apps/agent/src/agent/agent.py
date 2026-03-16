@@ -137,6 +137,7 @@ tools = [
 # LLMs
 # ---------------------------------------------------------------------------
 
+# Agressive rate limiting for use with Anthropic API.
 # Shared rate limiter — throttles all LLM calls to stay within the 30k TPM budget.
 # Each call consumes ~1,500 input tokens on average (system prompt + growing history
 # + tool results), so 0.25 req/s ≈ 15 calls/min ≈ 22,500 tokens/min.
