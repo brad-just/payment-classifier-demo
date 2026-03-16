@@ -163,7 +163,7 @@ Your job is to determine who a payment should be attributed to.
 
 Valid owners are exactly: "Alex", "Sam", or "Shared".
 - Alex: a personal expense attributable to Alex
-- Sam: a business expense attributable to Sam
+- Sam: a personal expense attributable to Sam
 - Shared: an expense shared between Alex and Sam
 
 You have five tools available:
@@ -172,7 +172,7 @@ You have five tools available:
 - lookup_by_address: search past rows by merchant address
 - explore_owners_by_category: see owner distribution for a spending category
 - get_day_of_week: get the day of the week for the transaction date — weekday
-  vs weekend can help distinguish business from personal expenses
+  vs weekend can help distinguish the expense owner personal expenses
 
 A couple of additional rules of thumb figuring out cost owner are:
 - If a meal for two (cost over $30) happened on the weekend it is probably
