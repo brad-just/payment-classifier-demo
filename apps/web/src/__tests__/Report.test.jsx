@@ -108,9 +108,9 @@ describe('Report — settlement table', () => {
 describe('Report — income editing', () => {
   it('shows income values as formatted currency', () => {
     render(<Report tableData={TABLE_DATA} owners={OWNERS_DONE} />)
-    // Default overrides: Alex $12,625 and Sam $11,508
-    expect(screen.getByText('$12,625.00')).toBeInTheDocument()
-    expect(screen.getByText('$11,508.00')).toBeInTheDocument()
+    // Default overrides: Alex $5,000 and Sam $4,000
+    expect(screen.getByText('$5,000.00')).toBeInTheDocument()
+    expect(screen.getByText('$4,000.00')).toBeInTheDocument()
   })
 
   it('shows an input when edit button is clicked', async () => {

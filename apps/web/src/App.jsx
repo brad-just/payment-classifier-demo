@@ -75,8 +75,8 @@ export function RowErrorPanel({ owners, tableData }) {
 
 export function Report({ tableData, owners }) {
   const [incomeOverrides, setIncomeOverrides] = useState({
-    Alex: 12625,
-    Sam: 11508,
+    Alex: 5000,
+    Sam: 4000,
   })
   const [editingIncome, setEditingIncome] = useState(null)
   const [incomeInputVal, setIncomeInputVal] = useState('')
