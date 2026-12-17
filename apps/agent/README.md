@@ -103,10 +103,10 @@ uv run pytest tests/                 # unit tests only
 
 | File | What it covers |
 |---|---|
-| `tests/test_models.py` | Pydantic model validation (23 tests) |
-| `tests/test_tools.py` | Agent tool functions with mocked DB (22 tests) |
-| `tests/test_db.py` | DB functions with mocked asyncpg pool (9 tests) |
-| `tests/test_api.py` | FastAPI endpoints with mocked classify_row / insert_payments (14 tests) |
+| `tests/test_models.py` | Pydantic model validation |
+| `tests/test_tools.py` | Agent tool functions with mocked DB |
+| `tests/test_db.py` | DB functions with mocked asyncpg pool |
+| `tests/test_api.py` | FastAPI endpoints with mocked classify_row / insert_payments |
 
 **Eval suite** (`evals/`) — two tiers for testing agent classification behavior end-to-end.
 
@@ -125,7 +125,7 @@ uv run pytest -m eval evals/test_accuracy.py -v   # uses ANTHROPIC_API_KEY from 
 **Run everything except accuracy evals (default CI):**
 
 ```bash
-uv run pytest -m "not eval"          # 81 tests, ~1s, no API calls
+uv run pytest -m "not eval"          # fast, no API calls
 ```
 
 ### Linting & formatting

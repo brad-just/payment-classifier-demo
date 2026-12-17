@@ -88,6 +88,7 @@ class TestClassifyEndpoint:
         assert data[0]["suggested_category"] == "Shared"
         assert data[0]["confidence"] == "low"
         assert "Classification failed" in data[0]["reasoning"]
+        assert "LLM unavailable" not in data[0]["reasoning"]
 
     async def test_multiple_rows_returned_in_order(self, client):
         results = [make_result(row_index=i, owner=o) for i, o in enumerate(["Alex", "Sam", "Shared"])]
@@ -220,4 +221,10 @@ class TestInsertEndpoint:
 
     async def test_invalid_body_returns_422(self, client):
         response = await client.post("/insert", json={"rows": "not-a-list"})
+        assert response.status_code == 422
+
+    async def test_invalid_owner_returns_422(self, client):
+        response = await client.post(
+            "/insert", json={"rows": [{"row": SAMPLE_ROW, "owner": "Nobody"}]}
+        )
         assert response.status_code == 422

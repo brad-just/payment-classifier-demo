@@ -9,7 +9,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U payments -d payments"]
       interval: 5s
@@ -17,10 +17,10 @@ services:
       retries: 10
 
   phoenix:
-    image: arizephoenix/phoenix:latest
+    image: arizephoenix/phoenix:version-19.21.0
     ports:
-      - "6006:6006"   # Phoenix UI
-      - "4317:4317"   # OTLP gRPC collector
+      - "127.0.0.1:6006:6006"   # Phoenix UI
+      - "127.0.0.1:4317:4317"   # OTLP gRPC collector
 
   agent:
     build:
@@ -31,7 +31,7 @@ services:
       CORS_ORIGINS: http://localhost:3000
       PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:4317
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -42,7 +42,7 @@ services:
     build:
       context: ./apps/web
     ports:
-      - "3000:80"
+      - "127.0.0.1:3000:80"
     depends_on:
       - agent
 

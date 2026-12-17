@@ -111,7 +111,8 @@ async def fetch_by_address(address: str, limit: int = 10) -> list[dict[str, Any]
 async def insert_payments(rows: list[dict[str, Any]]) -> tuple[int, int]:
     """
     Insert payment rows into the database.
-    Rows with a duplicate Reference are skipped (ON CONFLICT DO NOTHING).
+    Rows whose Reference already exists have their Owner updated
+    (ON CONFLICT DO UPDATE) and are counted as skipped rather than inserted.
     Returns (inserted_count, skipped_count).
     """
     pool = await get_pool()
@@ -119,7 +120,7 @@ async def insert_payments(rows: list[dict[str, Any]]) -> tuple[int, int]:
     skipped = 0
     async with pool.acquire() as conn:
         for row in rows:
-            result = await conn.execute(
+            was_inserted = await conn.fetchval(
                 """
                 INSERT INTO payments (
                     "Date", "Owner", "Description", "Card_Member", "Account_Number",
@@ -131,6 +132,7 @@ async def insert_payments(rows: list[dict[str, Any]]) -> tuple[int, int]:
                 ON CONFLICT ("Reference") DO UPDATE
                     SET "Owner"      = EXCLUDED."Owner",
                         updated_ts   = NOW()
+                RETURNING (xmax = 0)
                 """,
                 row.get("Date"),
                 row.get("Owner"),
@@ -147,8 +149,8 @@ async def insert_payments(rows: list[dict[str, Any]]) -> tuple[int, int]:
                 row.get("Reference"),
                 row.get("Category"),
             )
-            # asyncpg returns "INSERT 0 N" — check the count
-            if result.split()[-1] == "1":
+            # RETURNING (xmax = 0) is true for a fresh insert, false for an update
+            if was_inserted:
                 inserted += 1
             else:
                 skipped += 1

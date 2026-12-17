@@ -2,7 +2,7 @@
 
 A personal finance tool that uses an AI agent to attribute American Express transactions to an owner — **Alex**, **Sam**, or **Shared** — based on historical patterns and spending rules.
 
-> **Status: demo / portfolio project.** It is designed to run locally. There is no authentication, the database port is exposed, and the dev server binds to all interfaces, so do not deploy it to the public internet as-is. It is not affiliated with or endorsed by American Express; it only reads statement files you export yourself. "Alex" and "Sam" are placeholder names, and the spending rules in the agent's system prompt (`apps/agent/src/agent/agent.py`) are examples to adapt to your own household.
+> **Status: demo / portfolio project.** It is designed to run locally. There is no authentication on the agent API, and `uv run start` binds the agent to all interfaces with auto-reload (the Docker Compose ports are published on `127.0.0.1` only), so do not deploy it to the public internet as-is. It is not affiliated with or endorsed by American Express; it only reads statement files you export yourself. "Alex" and "Sam" are placeholder names, and the spending rules in the agent's system prompt (`apps/agent/src/agent/agent.py`) are examples to adapt to your own household.
 
 ![Classifier view: uploaded statement with an owner badge on each row](docs/screenshots/classifier.png)
 
@@ -218,6 +218,21 @@ npm test            # watch mode
 ```
 
 ---
+
+## Known issues
+
+- `npm audit` reports six moderate advisories, all transitive dependencies of `exceljs` (used to write the XLSX download). They are not exploitable here because the app only writes workbooks in the browser and never extracts archives, but the cleanest fix is to replace `exceljs`. CI fails only on high-severity findings.
+
+## Migrating existing data
+
+If you ran an earlier version of this project with different owner names, update the saved history so the agent's evidence matches the current owners:
+
+```sql
+UPDATE payments SET "Owner" = CASE "Owner"
+  WHEN '<old name for Alex>' THEN 'Alex'
+  WHEN '<old name for Sam>' THEN 'Sam'
+  ELSE "Owner" END;
+```
 
 ## License
 

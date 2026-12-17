@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import os
 
 from dotenv import load_dotenv
@@ -12,6 +13,8 @@ from .db import close_pool, insert_payments
 from .models import ClassificationResult, ClassifyRequest, InsertRequest, InsertResult
 
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 _semaphore = asyncio.Semaphore(
     5
@@ -69,13 +72,14 @@ async def classify(request: ClassifyRequest):
     response: list[ClassificationResult] = []
     for index, result in enumerate(results):
         if isinstance(result, Exception):
+            logger.error("Classification failed for row %d", index, exc_info=result)
             response.append(
                 ClassificationResult(
                     row_index=index,
                     original_category=request.rows[index].Category,
                     suggested_category="Shared",
                     confidence="low",
-                    reasoning=f"Classification failed: {result}",
+                    reasoning="Classification failed; see the agent logs for details.",
                 )
             )
         else:
@@ -89,7 +93,8 @@ async def insert(request: InsertRequest):
     """
     Insert classified payment rows into the database.
     Each row includes the payment data and its resolved Owner.
-    Rows with a duplicate Reference are skipped.
+    Rows whose Reference already exists have their Owner updated and are
+    counted as skipped.
     """
     if not request.rows:
         raise HTTPException(status_code=400, detail="No rows provided.")

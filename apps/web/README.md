@@ -88,12 +88,12 @@ npm run test:run   # single pass (CI)
 
 | File | What it covers |
 |---|---|
-| `src/__tests__/utils.test.js` | Pure utility functions — `isValidDate`, `isValidAmount`, `normalizeKey`, `normalizeData`, `validateData`, `buildReport`, `computeSettlement`, `fmt`, `pct` (51 tests) |
-| `src/__tests__/fetchWithRetry.test.js` | `fetchWithRetry` — success, retry on 500, exhausted retries, AbortError passthrough, exponential backoff (6 tests) |
-| `src/__tests__/session.test.js` | `loadSession` / `saveSession` — localStorage serialisation, pending→error recovery on restore, corrupt JSON, quota errors (8 tests) |
-| `src/__tests__/OwnerBadge.test.jsx` | `OwnerBadge` component — spinner, error badge, owner name with correct CSS class, confidence tooltip (8 tests) |
-| `src/__tests__/RowErrorPanel.test.jsx` | `RowErrorPanel` component — empty state, error count, collapse/expand, row number and description, fallback text (8 tests) |
-| `src/__tests__/Report.test.jsx` | `Report` component — empty state, pending notice, settlement table, editable income, download button (XLSX mocked), summary cards (16 tests) |
+| `src/__tests__/utils.test.js` | Pure utility functions — `isValidDate`, `isValidAmount`, `normalizeKey`, `normalizeData`, `validateData`, `buildReport`, `computeSettlement`, `fmt`, `pct` |
+| `src/__tests__/fetchWithRetry.test.js` | `fetchWithRetry` — success, retry on 500, exhausted retries, AbortError passthrough, exponential backoff |
+| `src/__tests__/session.test.js` | `loadSession` / `saveSession` — localStorage serialisation, pending→error recovery on restore, corrupt JSON, quota errors |
+| `src/__tests__/OwnerBadge.test.jsx` | `OwnerBadge` component — spinner, error badge, owner name with correct CSS class, confidence tooltip |
+| `src/__tests__/RowErrorPanel.test.jsx` | `RowErrorPanel` component — empty state, error count, collapse/expand, row number and description, fallback text |
+| `src/__tests__/Report.test.jsx` | `Report` component — empty state, pending notice, settlement table, editable income, download button (XLSX mocked), summary cards |
 
 ### Mocking strategy
 

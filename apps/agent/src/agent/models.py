@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel
 
 
@@ -33,7 +35,7 @@ class ClassificationResult(BaseModel):
 
 class InsertRow(BaseModel):
     row: dict
-    owner: str
+    owner: Literal["Alex", "Sam", "Shared"]
 
 
 class InsertRequest(BaseModel):
