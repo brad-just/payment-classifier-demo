@@ -32,6 +32,49 @@ payment-classifier/
 └── .pre-commit-config.yaml
 ```
 
+### System overview
+
+```mermaid
+flowchart LR
+    user([User's browser])
+
+    subgraph web["web · React + Vite · nginx"]
+        ui["Upload, review,<br/>report and XLSX export"]
+    end
+
+    subgraph agent["agent · FastAPI + LangGraph"]
+        api["POST /classify<br/>POST /insert"]
+        classifier["Classifier agent<br/>(max 5 rows in parallel)"]
+    end
+
+    db[("Postgres 16<br/>payments history")]
+    claude["Anthropic API<br/>Claude"]
+    phoenix["Arize Phoenix<br/>traces"]
+
+    user -->|"CSV / XLSX"| ui
+    ui -->|"/api proxy"| api
+    api --> classifier
+    classifier -->|"reasoning + tool calls"| claude
+    classifier -->|"history lookups"| db
+    api -->|"upsert classified rows"| db
+    classifier -.->|"OTLP :4317"| phoenix
+    user -.->|"UI :6006"| phoenix
+```
+
+### How the agent classifies a row
+
+Each row runs through a small LangGraph loop. Claude decides which history lookups to make, the tools query Postgres, and the loop ends with a structured answer.
+
+```mermaid
+flowchart TD
+    start([Transaction row]) --> analyse["analyse_row<br/>Claude decides what to check"]
+    analyse --> cond{"Tool call<br/>requested?"}
+    cond -->|yes| tools["tools<br/>lookup_by_description<br/>lookup_by_statement_name<br/>lookup_by_address<br/>explore_owners_by_category<br/>get_day_of_week"]
+    tools --> analyse
+    cond -->|no| format["format_response<br/>owner + confidence + reasoning"]
+    format --> done([Alex / Sam / Shared])
+```
+
 | Service | Tech | Port |
 |---|---|---|
 | Web app | React + Vite | `3000` (Docker) / `5173` (dev) |
