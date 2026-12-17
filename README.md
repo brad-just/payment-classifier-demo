@@ -4,6 +4,12 @@ A personal finance tool that uses an AI agent to attribute American Express tran
 
 > **Status: demo / portfolio project.** It is designed to run locally. There is no authentication, the database port is exposed, and the dev server binds to all interfaces, so do not deploy it to the public internet as-is. It is not affiliated with or endorsed by American Express; it only reads statement files you export yourself. "Alex" and "Sam" are placeholder names, and the spending rules in the agent's system prompt (`apps/agent/src/agent/agent.py`) are examples to adapt to your own household.
 
+![Classifier view: uploaded statement with an owner badge on each row](docs/screenshots/classifier.png)
+
+![Report view: settlement table, per-owner totals, and itemized spend](docs/screenshots/report.png)
+
+*Screenshots use the synthetic data in [`samples/`](samples/); the owner assignments shown are illustrative.*
+
 ## What it does
 
 1. **Upload** a CSV or XLSX statement exported from American Express
@@ -95,6 +101,16 @@ npm run dev             # http://localhost:5173
 ---
 
 ## How to use the app
+
+### Try it with sample data
+
+No statement handy? [`samples/sample_statement.csv`](samples/sample_statement.csv) is a small synthetic Amex-style export. To give the agent some history to learn from, load the matching synthetic transactions after the stack is up:
+
+```bash
+docker compose exec -T db psql -U payments -d payments < samples/seed_history.sql
+```
+
+Then upload `samples/sample_statement.csv` in the app.
 
 ### Classify a statement
 
