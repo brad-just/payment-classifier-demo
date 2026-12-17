@@ -138,7 +138,7 @@ uv run start            # http://localhost:8000
 ```bash
 cd apps/web
 npm install
-npm run dev             # http://localhost:5173
+npm run dev             # http://localhost:5173 (proxies /api to the agent on :8000)
 ```
 
 ---
