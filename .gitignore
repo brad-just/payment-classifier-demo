@@ -21,3 +21,10 @@ apps/web/dist/
 # IDEs
 .vscode/
 .idea/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+
+# Claude Code local state
+.claude/

@@ -2,6 +2,8 @@
 
 A personal finance tool that uses an AI agent to attribute American Express transactions to an owner — **Alex**, **Sam**, or **Shared** — based on historical patterns and spending rules.
 
+> **Status: demo / portfolio project.** It is designed to run locally. There is no authentication, the database port is exposed, and the dev server binds to all interfaces, so do not deploy it to the public internet as-is. It is not affiliated with or endorsed by American Express; it only reads statement files you export yourself. "Alex" and "Sam" are placeholder names, and the spending rules in the agent's system prompt (`apps/agent/src/agent/agent.py`) are examples to adapt to your own household.
+
 ## What it does
 
 1. **Upload** a CSV or XLSX statement exported from American Express
@@ -148,10 +150,10 @@ Hooks run only for the files that are staged:
 | `agent: ruff lint` | `apps/agent/**` | Python linting |
 | `agent: black format check` | `apps/agent/**` | Python formatting |
 | `agent: bandit security scan` | `apps/agent/**` | Python security scan |
-| `agent: pytest (unit + trajectory)` | `apps/agent/**` | 81 tests, ~1s |
+| `agent: pytest (unit + trajectory)` | `apps/agent/**` | fast unit and trajectory tests |
 | `web: eslint` | `apps/web/**` | JS linting |
 | `web: prettier format check` | `apps/web/**` | JS formatting |
-| `web: vitest` | `apps/web/**` | 97 tests, ~1s |
+| `web: vitest` | `apps/web/**` | fast unit tests |
 | `web: npm audit` | `apps/web/package*.json` | Dependency CVE scan |
 
 ### Running hooks without committing
@@ -200,6 +202,10 @@ npm test            # watch mode
 ```
 
 ---
+
+## License
+
+[MIT](LICENSE)
 
 ## Further reading
 

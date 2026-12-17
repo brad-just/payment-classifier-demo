@@ -8,28 +8,28 @@ repos:
       - id: ruff
         name: "agent: ruff lint"
         language: system
-        entry: bash -c 'cd apps/agent && $HOME/.local/bin/uv run ruff check src/'
+        entry: bash -c 'cd apps/agent && PATH="$HOME/.local/bin:$PATH" uv run ruff check src/'
         pass_filenames: false
         files: ^apps/agent/
 
       - id: black
         name: "agent: black format check"
         language: system
-        entry: bash -c 'cd apps/agent && $HOME/.local/bin/uv run black --check src/'
+        entry: bash -c 'cd apps/agent && PATH="$HOME/.local/bin:$PATH" uv run black --check src/'
         pass_filenames: false
         files: ^apps/agent/
 
       - id: bandit
         name: "agent: bandit security scan"
         language: system
-        entry: bash -c 'cd apps/agent && $HOME/.local/bin/uv run bandit -r src/ -q'
+        entry: bash -c 'cd apps/agent && PATH="$HOME/.local/bin:$PATH" uv run bandit -r src/ -q'
         pass_filenames: false
         files: ^apps/agent/
 
       - id: pytest-agent
         name: "agent: pytest (unit + trajectory)"
         language: system
-        entry: bash -c 'cd apps/agent && $HOME/.local/bin/uv run pytest -m "not eval"'
+        entry: bash -c 'cd apps/agent && PATH="$HOME/.local/bin:$PATH" uv run pytest -m "not eval"'
         pass_filenames: false
         files: ^apps/agent/
 
