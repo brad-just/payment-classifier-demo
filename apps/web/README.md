@@ -13,7 +13,7 @@ React + Vite frontend for uploading, classifying, and reporting on payment trans
 
 ```bash
 npm install
-npm run dev     # starts on http://localhost:5173
+npm run dev     # starts on http://localhost:5173, proxying /api to the agent on :8000
 ```
 
 The app expects the agent service running at `http://localhost:8000`. See [apps/agent/README.md](../agent/README.md) for setup.
