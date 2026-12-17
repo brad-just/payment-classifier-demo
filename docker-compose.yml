@@ -17,7 +17,7 @@ services:
       retries: 10
 
   phoenix:
-    image: arizephoenix/phoenix:version-19.21.0
+    image: arizephoenix/phoenix:version-23.0.0
     ports:
       - "127.0.0.1:6006:6006"   # Phoenix UI
       - "127.0.0.1:4317:4317"   # OTLP gRPC collector
