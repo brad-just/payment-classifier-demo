@@ -13,7 +13,7 @@ dependencies = [
     "openinference-instrumentation-langchain>=0.1.61",
     "pydantic>=2.12.5",
     "python-dotenv>=1.2.2",
-    "tenacity>=8.0.0",
+    "tenacity>=9.2.1",
     "uvicorn[standard]>=0.41.0",
 ]
 
